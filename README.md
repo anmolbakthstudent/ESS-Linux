@@ -12,7 +12,7 @@ Target OS (primary): **Linux Mint**
 Backend: Django 5.x + DRF
 Database: PostgreSQL 16 (Docker)
 Frontend: Django Templates + Bootstrap 5 + HTMX + Alpine.js
-License: Proprietary — © 2026 [Your Name]. All rights reserved.
+License: Proprietary — © 2026 Azeem Ahmed. All rights reserved.
 
 ---
 
