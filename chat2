@@ -14,6 +14,7 @@ Environment: Linux Mint, user itsupport, project root /home/itsupport/projects/e
 
 Working rules: one sub-step at a time, wait for my confirmation before moving on; for files > ~15 lines use nano not heredoc; no emojis in shell heredocs; always include a verify command for me to paste output back; diagnose failures before retrying; short outputs only.
 
+
 Please proceed with sub-step 3.1 only — Verify Docker installation and Python on Linux Mint. Give me just the diagnostic command block and the expected output to check, then stop and wait for my confirmation before 3.2.
 Here is the single diagnostic block for Sub-step 3.1 only. Paste it into your terminal from /home/itsupport/projects/ess (or anywhere — it doesn't depend on cwd), then paste the output back.
 
