@@ -200,7 +200,7 @@ All frozen design docs live in docs/:
 User/Admin/Deployment/Licensing guides are produced in C31–C32.
 
 📝 License
-Proprietary. © 2026 [Your Name]. No use, copy, or distribution without written permission.
+Proprietary. © 2026 Azeem Ahmed. No use, copy, or distribution without written permission.
 License is non-transferable. No warranty (personal project).
 
 👤 Author
