@@ -1,4 +1,4 @@
-Step 2 — Create the Project Skeleton on Disk
+Step 1 — Create the Project Skeleton on Disk
 No code yet. This step only creates the folder structure, .gitignore, .env.example, and placeholder docs so we can verify the layout before touching Docker or Django.
 
 All commands are for Linux Mint, run in your terminal.
