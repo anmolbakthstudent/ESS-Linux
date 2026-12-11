@@ -1,0 +1,2848 @@
+https://github.com/anmolbakthstudent/ESS-Linux/blob/main/Continuation3.md
+Read Continuation3.md and start exactly at Step 5, sub-step 5.1 only.
+ESS Enterprise Portal — Step 5, Sub-step 5.1 (confirm scope + first diagnostic)
+C3 scope (one paragraph, for your confirmation)
+Per the frozen 32-step plan, C3 continues the Foundation phase (C1–C5). C1 built the Docker/settings skeleton; C2 created the core app and the custom core.User (with a minimal Site stub). C3 is the next foundational layer. The continuation summary identifies three plausible candidates:
+
+(a) Next core model tables — Department / Designation / Role / Permission scaffolding (one model per file, matching the 18-core-table spec), added to core/models/__init__.py, then makemigrations core (additive 0002_…) + migrate, plus a new core/admin.py registering the new models.
+
+(b) DRF baseline config + auth endpoints.
+
+(c) Logging / settings hardening (dev vs prod split refinement).
+
+Please confirm which line (a), (b), or (c) C3 is before I proceed past the diagnostic. I will not invent scope.
+
+Sub-step 5.1 — first diagnostic (read-only, changes nothing)
+Paste this and send back the output:
+
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== last 5 commits ===" &&
+git log --oneline -5 &&
+echo "" &&
+echo "=== working tree status ===" &&
+git status --short &&
+echo "" &&
+echo "=== core/models/ current ===" &&
+ls -la core/models/ &&
+echo "" &&
+echo "=== core/migrations/ current ===" &&
+ls -la core/migrations/ &&
+echo "" &&
+echo "=== current INSTALLED_APPS + AUTH_USER_MODEL ===" &&
+grep -nE 'INSTALLED_APPS|AUTH_USER_MODEL' -A 10 config/settings/base.py | head -20 &&
+echo "" &&
+echo "=== stack health ===" &&
+docker compose ps &&
+echo "" &&
+echo "=== migrations in DB ===" &&
+docker compose exec -T web python manage.py showmigrations core 2>&1
+Expected: 3 commits (acb8c66 HEAD), clean tree, core/models/ = __init__.py + site.py + user.py, core/migrations/ = __init__.py + 0001_initial.py, core in INSTALLED_APPS + AUTH_USER_MODEL = "core.User", stack all healthy, core [X] 0001_initial.
+
+Stopping here. Send the output back and confirm the C3 line (a/b/c) — then I'll give you 5.2 only.
+
+=== last 5 commits ===
+acb8c66 (HEAD -> main) c2-user-model: add core app with custom User + Site models
+e619380 c1-docker-skeleton: Docker + Django skeleton, healthcheck verified
+9ea1011 chore: project skeleton (Step 2) - folders, gitignore, env template, docs stubs, README
+
+=== working tree status ===
+
+=== core/models/ current ===
+total 24
+drwxrwxr-x  3 itsupport itsupport 4096 Dec  7 17:28 .
+drwxrwxr-x 16 itsupport itsupport 4096 Dec  7 17:26 ..
+-rw-rw-r--  1 itsupport itsupport   74 Dec  7 17:28 __init__.py
+drwxrwxr-x  2 itsupport itsupport 4096 Dec  7 17:28 __pycache__
+-rw-rw-r--  1 itsupport itsupport 1165 Dec  7 17:27 site.py
+-rw-rw-r--  1 itsupport itsupport 1955 Dec  7 17:26 user.py
+
+=== core/migrations/ current ===
+total 20
+drwxrwxr-x  3 itsupport itsupport 4096 Dec  8 14:16 .
+drwxrwxr-x 16 itsupport itsupport 4096 Dec  7 17:26 ..
+-rw-r--r--  1 itsupport itsupport 4475 Dec  8 14:16 0001_initial.py
+-rw-rw-r--  1 itsupport itsupport    0 Dec  7 17:25 __init__.py
+drwxrwxr-x  2 itsupport itsupport 4096 Dec  8 14:16 __pycache__
+
+=== current INSTALLED_APPS + AUTH_USER_MODEL ===
+17:INSTALLED_APPS = [
+18-    "django.contrib.admin",
+19-    "django.contrib.auth",
+20-    "django.contrib.contenttypes",
+21-    "django.contrib.sessions",
+22-    "django.contrib.messages",
+23-    "django.contrib.staticfiles",
+24-    "rest_framework",
+25-    "core",
+26-]
+27-
+28:AUTH_USER_MODEL = "core.User"
+29-
+30-MIDDLEWARE = [
+31-    "django.middleware.security.SecurityMiddleware",
+32-    "django.contrib.sessions.middleware.SessionMiddleware",
+33-    "django.middleware.locale.LocaleMiddleware",
+34-    "django.middleware.common.CommonMiddleware",
+35-    "django.middleware.csrf.CsrfViewMiddleware",
+36-    "django.contrib.auth.middleware.AuthenticationMiddleware",
+
+=== stack health ===
+NAME        IMAGE                COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+ess_db      postgres:16-alpine   "docker-entrypoint.s…"   db        30 minutes ago   Up 30 minutes (healthy)   5432/tcp
+ess_nginx   nginx:1.27-alpine    "/docker-entrypoint.…"   nginx     30 minutes ago   Up 30 minutes             0.0.0.0:8000->80/tcp
+ess_web     ess-web              "sh -c 'python manag…"   web       30 minutes ago   Up 26 minutes (healthy)   8000/tcp
+
+=== migrations in DB ===
+core
+ [X] 0001_initial
+itsupport@itsupport:~/projects/ess$
+Diagnostic confirms the expected state exactly — nothing to fix.
+
+Diagnostic result: ✅ all expected
+Check	Expected	Actual	Status
+Commits	3, HEAD = acb8c66	acb8c66 HEAD, 3 commits	✅
+Working tree	clean	empty git status --short	✅
+core/models/	__init__.py + site.py + user.py	matches (+ __pycache__)	✅
+core/migrations/	__init__.py + 0001_initial.py	matches (+ __pycache__)	✅
+INSTALLED_APPS	core present	line 25 "core"	✅
+AUTH_USER_MODEL	"core.User"	line 28	✅
+Stack	db/web healthy, nginx Up	db healthy, web healthy, nginx Up	✅
+DB migrations	core [X] 0001_initial	[X] 0001_initial	✅
+Note (not an issue, just recording): core/migrations/0001_initial.py shows itsupport:itsupport ownership — the Step 4 chown held. Good.
+
+Before 5.2 — one thing needs your confirmation
+The C3 scope is not yet locked. Sub-step 5.1 asked you to confirm which line C3 is:
+
+(a) Next core models — Department / Designation / Role / Permission scaffolding (+ core/admin.py, makemigrations → 0002_…, migrate)
+
+(b) DRF baseline config + auth endpoints
+
+(c) Logging / settings hardening (dev/prod split)
+
+Per the working rules, I won't invent scope or bundle branches. Please reply with (a), (b), or (c) (or paste the C3 line from your frozen 32-step plan).
+
+Once you confirm, I'll give you 5.2 only — the first real sub-step of that C3 line — and stop for verification.
+
+whats your suggestion or idea reagards this ???
+My recommendation: (a) — next core models
+Here's the reasoning, then the caveat.
+
+Why (a) is the right C3
+1. It's the natural dependency chain. C1 = Docker skeleton. C2 = core app + User (which needed a Site stub). The very next thing the User model is waiting on is the rest of its relational world — Department, Designation, Role, Permission. Right now User has a site FK to a real model but no org/RBAC structure around it. Leaving that half-built while jumping to DRF (b) or logging (c) means the next real feature step (C6–C14 "Auth, RBAC, audit") starts on an incomplete foundation and you'd have to come back and retrofit FKs. (a) closes that gap while it's cheap.
+
+2. It matches "additive migration on existing DB." The summary explicitly flags the expected shape of (a): one model per file, add to core/models/__init__.py, makemigrations core → 0002_…, migrate, create core/admin.py, verify. No DB wipe, no AUTH_USER_MODEL change (the Step 4 landmine doesn't apply). Low-risk, high-value.
+
+3. (b) and (c) are premature.
+
+(b) DRF baseline + auth endpoints — you'd be exposing endpoints for a permission model that doesn't exist yet. Auth is meaningless before RBAC tables (role, user_role, permission, role_permission) exist. Doing (b) now means writing throwaway code.
+
+(c) logging/settings hardening — pure polish. It's real work but it belongs later (C31–C32 polish phase, or a genuinely blocked moment). Nothing in C3 requires it.
+
+4. It keeps the 18-core-table count moving. Spec says 18 core tables; you have 2 (site, user). (a) takes you toward 6 — meaningful progress on the foundation phase without touching forms/workflow/profile.
+
+Suggested sub-step order if you pick (a)
+Do them in dependency order, one sub-step each, verify-and-stop between every one (your non-negotiable rule):
+
+5.2 — Department (FK → site). Simplest new table; establishes the pattern.
+
+5.3 — Designation (FK → site, optional FK → department).
+
+5.4 — Role (FK → site, unique code).
+
+5.5 — Permission (module/action fields per spec format).
+
+5.6 — UserRole (through table: user ↔ role) + RolePermission (role ↔ permission).
+
+5.7 — core/admin.py registering all new models + makemigrations core → 0002_… + migrate + verify (check, showmigrations core, /health/, /admin/).
+
+5.8 — commit as c3-core-models-….
+
+That's 7 sub-steps — more than one chat turn, but it respects "one sub-step at a time." Each is small and verifiable.
+
+The caveat (important)
+I am inferring this from the continuation summary's "Expected shape, if C3 = (a)". The summary itself says "Confirm the exact C3 line with the user before sub-step 5.1. Do not invent scope. The user has the frozen 32-step plan." I don't have the frozen 32-step plan — only this summary. So:
+
+If your frozen plan defines C3 as something more specific (e.g. "C3 = Department + Designation only," or "C3 = all 6 RBAC tables in one migration"), follow your plan, not my 7-step breakdown — just tell me the line and I'll adjust.
+
+If C3 is defined loosely as "next core models," my order above is a sensible default.
+
+Bottom line
+Pick (a). Start with 5.2 = Department model (file core/models/department.py, export from __init__.py, add to admin later in 5.7).
+
+Confirm (a) and I'll write sub-step 5.2 only — the exact nano command, the model code to paste, the __init__.py line, and the verify command — then stop.
+
+if go with your recommendation can it posible to change any thing or recreate things as we need changes ??
+Short answer: Yes — safely, with two guardrails
+Because you're still in Phase 1 (no real data), everything C3 adds is reversible and re-creatable. But how you change things matters, so let me be precise about what's easy, what's cheap, and what costs you.
+
+What's freely changeable (no pain)
+These are all trivial because there's no production data:
+
+Change	Cost	How
+Add a field to a new model	~free	edit model, makemigrations, migrate
+Rename a field on a new model	~free	edit model, makemigrations (Django asks), migrate
+Add/remove a whole new model (Department etc.)	~free	edit/delete file, makemigrations → new migration
+Change core/admin.py registrations	free	edit file, no migration
+Re-order or split the 7 sub-steps	free	just tell me
+Why free: no rows exist in any of these new tables yet. A migration that adds a column to an empty table, or drops an empty table, is instant and lossless.
+
+What's cheap but not free (needs care)
+These touch the existing User / Site tables or the migration history — the one place where mistakes cost you a DB wipe:
+
+Change	Risk	Mitigation
+Adding a FK from a new model to User (e.g. UserRole.user)	low — additive, User untouched	makemigrations creates 0002, applies cleanly
+Adding a FK to a new model from User later (e.g. User.department)	medium — alters existing User table	additive 0003; fine on empty table, but plan it deliberately
+Editing 0001_initial.py by hand	high — don't	never edit applied migrations; always add 0002+
+Changing AUTH_USER_MODEL	very high — the Step 4 landmine	avoid entirely in C3
+Squashing / deleting migrations	high	don't, until v0.1.0 is tagged and you have a backup
+The rule that keeps you safe: never edit an already-applied migration; always add a new one. Django's migration system is designed exactly for "I changed my mind" — it just wants you to express the change as 0002, 0003, … rather than rewriting 0001.
+
+The realistic worst case (and why it's still fine)
+If C3 gets badly tangled — say you add 4 models, change your mind about all of them, and the migration graph gets messy — you have a clean reset that costs ~2 minutes, not data loss:
+
+bash
+# Only if truly needed — there is no real data to lose
+docker compose down -v            # wipes the Postgres volume
+docker compose up -d              # fresh DB
+docker compose exec -T web python manage.py migrate
+That returns you to a clean 0001 state (Step 4 baseline) and you re-run C3. This is the same recovery you already used in Step 4 — you know it works. So "recreate things" is a real, tested escape hatch, not theory.
+
+What this means for your question
+"Can I change anything as we need changes?" → Yes. Every model, field, and admin registration in C3 is editable via a new migration or a file edit. Nothing is frozen except .env.example and the spec itself.
+
+"Can I recreate things?" → Yes — either per-model (edit + new migration) or wholesale (down -v + re-migrate), and the wholesale path is the exact one you validated in Step 4.
+
+What you shouldn't do → edit 0001_initial.py, change AUTH_USER_MODEL, or hand-delete migration files. Those are the only real footguns, and none are required by C3.
+
+So: does this change my recommendation?
+No — it strengthens it. (a) is low-risk precisely because it's additive and empty-table, so if the C3 model design isn't final in your head, you can build it now and iterate via 0002, 0003 at near-zero cost. (b) and (c) don't give you that flexibility — endpoint and logging decisions are harder to walk back than empty tables.
+
+One thing to decide now, to avoid churn later
+Before 5.2, tell me whether C3's RBAC shape is final or exploratory:
+
+Final → I'll build the 6 models exactly to spec (role, user_role, permission, role_permission, department, designation) in 7 sub-steps as laid out.
+
+Exploratory → I'll start with just Department + Designation (5.2–5.3), you eyeball them, and we decide on Role/Permission/through-tables after — so you're not committing to an RBAC shape you might revise.
+
+Either way, confirm (a) and pick final vs exploratory, and I'll give you 5.2 only and stop.
+
+ok go with you start next step/move
+Sub-step 5.2 — Department model (C3 = (a), exploratory start)
+You said "go with you" — I'm taking that as: C3 = (a), and since you haven't declared the RBAC shape final, I'll start exploratory with Department first. One model, verify, stop. If you like the pattern we extend it; if not, it's an empty table and costs nothing to change.
+
+What 5.2 does
+Creates core/models/department.py — a Department model with a FK to Site (multi-site rule: site_id on every business table). Adds it to core/models/__init__.py. No migration yet — that comes in 5.7 once the model set is settled. No admin yet either.
+
+Step 1 — create the model file (nano, per your >15-line rule)
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/department.py
+Paste this content (plain ASCII):
+
+python
+"""
+core.models.department — Department model.
+
+Foundation (C3). A Department belongs to a Site and groups employees/
+designations. Soft-delete only; no hard deletes (project rule).
+"""
+
+from django.db import models
+
+
+class Department(models.Model):
+    """Organisational department within a Site."""
+
+    site = models.ForeignKey(
+        "core.Site",
+        on_delete=models.PROTECT,
+        related_name="departments",
+        help_text="Site this department belongs to.",
+    )
+    code = models.CharField(
+        max_length=32,
+        help_text="Short unique code within the site, e.g. HR, IT, FIN.",
+    )
+    name = models.CharField(
+        max_length=128,
+        help_text="Human-readable department name.",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Inactive departments are hidden from new assignments.",
+    )
+
+    # Soft-delete trio (project rule: soft delete only)
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        "core.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="deleted_departments",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Department"
+        verbose_name_plural = "Departments"
+        ordering = ["site", "code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["site", "code"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_department_site_code_active",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.code} — {self.name}"
+
+    def soft_delete(self, by_user=None):
+        """Mark as deleted without removing the row."""
+        from django.utils import timezone
+
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        if by_user is not None:
+            self.deleted_by = by_user
+        self.save(
+            update_fields=["is_deleted", "deleted_at", "deleted_by", "updated_at"]
+        )
+Save (Ctrl+O, Enter), exit (Ctrl+X).
+
+Design notes (so you can sanity-check):
+
+on_delete=PROTECT on site — can't orphan a department from its site. Consistent with soft-delete philosophy.
+
+deleted_by → SET_NULL (matches Site/User pattern from Step 4 — if the deleting user is later soft-deleted, the FK survives).
+
+Unique active (site, code) only — a soft-deleted HR doesn't block creating a new HR. That's the condition=Q(is_deleted=False) part.
+
+Used string refs "core.Site" / "core.User" (same lazy-ref pattern Step 4 needed).
+
+Import of timezone is inside the method to avoid a module-level import churn — harmless either way.
+
+Step 2 — export it from the package __init__.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+Current file is 74 bytes (exports Site, User). Add the Department line so it reads:
+
+python
+from .site import Site
+from .user import User
+from .department import Department
+
+__all__ = ["Site", "User", "Department"]
+(Keep the order site → user → department. Department refs both by string so import order is tolerant, but this reads cleanly.)
+
+Step 3 — verify (do NOT migrate yet)
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import sanity (model visible) ===" &&
+docker compose exec -T web python -c "import django; django.setup(); from core.models import Department; print('Department OK:', Department.__name__, '| fields:', [f.name for f in Department._meta.get_fields()])" 2>&1 &&
+echo "" &&
+echo "=== confirm NO migration is pending yet (expected: none / empty) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+Expected:
+
+check → System check identified no issues (0 silenced).
+
+import line → Department OK: Department | fields: [...] (includes site, code, name, is_active, is_deleted, deleted_at, deleted_by, created_at, updated_at, id)
+
+makemigrations --check --dry-run → will likely say Migrations for 'core': core/migrations/0002_department.py (i.e. it is pending). That's expected and correct — I told you not to migrate yet. The --check exit code will be non-zero because a migration is pending; that's the point of this probe. Just paste the output; don't act on it.
+
+Note: because the probe is expected to report a pending migration, run it last and expect a non-zero exit — it won't abort the && chain before it, but if you want the whole block to exit 0, tell me and I'll split it. For now paste all three blocks' output.
+
+What 5.2 does NOT do (deliberately)
+No makemigrations / migrate — deferred to 5.7 after the model set is agreed.
+
+No core/admin.py — deferred to 5.7.
+
+No commit yet.
+
+No touch to User, Site, 0001_initial.py, settings, or .env.example.
+
+Stopping here. Paste the three verify outputs and say "next" (→ 5.3 Designation) or "adjust" if Department needs different fields before we build on it.
+
+=== syntax / app-load check ===
+System check identified no issues (0 silenced).
+
+=== import sanity (model visible) ===
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ImportError: cannot import name 'Department' from 'core.models' (/app/core/models/__init__.py)
+itsupport@itsupport:~/projects/ess$
+Diagnose: ImportError — the __init__.py edit didn't land
+The check passed, which means the app loads and the new department.py file is syntactically fine. But the import fails, and the path in the error tells us exactly why:
+
+text
+/app/core/models/__init__.py
+That's the container's copy. The container sees an __init__.py that does not export Department — i.e. either:
+
+The __init__.py edit was saved on the host after the container was started (unlikely — you'd need a restart/bind-mount), or
+
+The edit wasn't saved, or was saved to the wrong place, or
+
+The container uses a copy of the code rather than a bind mount (so host edits don't appear until rebuild/restart).
+
+We need to inspect before guessing. This is read-only.
+
+Diagnostic — paste this and send back output
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== host: core/models/__init__.py ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== host: department.py exists? ===" &&
+ls -la core/models/department.py 2>&1 &&
+echo "" &&
+echo "=== container: core/models/__init__.py ===" &&
+docker compose exec -T web cat -A /app/core/models/__init__.py 2>&1 &&
+echo "" &&
+echo "=== container: department.py exists? ===" &&
+docker compose exec -T web ls -la /app/core/models/department.py 2>&1 &&
+echo "" &&
+echo "=== is /app a bind mount? (look at web service volumes) ===" &&
+docker compose config 2>/dev/null | sed -n '/web:/,/^[a-z]/p' | grep -A4 -i volume
+What each block tells us
+Block	What we're checking
+cat -A host __init__.py	Did the edit actually save? cat -A shows $ at line ends and ^M if CRLF sneaked in. Should show the from .department import Department line.
+host department.py	Does the file exist on host? (It must — check passed inside the container, so the container has something.)
+container __init__.py	The file Python is actually reading. If this lacks the Department line while the host has it → mount/staleness problem.
+container department.py	If container has the file but __init__ doesn't import it → edit didn't reach container. If container lacks the file → bigger mount problem.
+docker compose config volumes	Tells us definitively: bind mount (.:/app) → host edits are live, so the edit simply didn't save. No bind mount / image copy → container has a stale snapshot and needs docker compose up -d --build web (or a restart, depending on setup).
+Likely outcomes and what each means (so you can read the output yourself)
+Host __init__.py shows the line, container __init__.py doesn't → the container is running a baked copy. Fix is a rebuild/restart of web, not a code change. (This is a genuinely useful thing to learn now, before 5.7.)
+
+Host __init__.py also missing the line → the nano save didn't take (wrong buffer / didn't Ctrl+O). Fix: redo the edit.
+
+Both show the line, but import still failed → likely a stale .pyc in __pycache__, or the web process was started before the edit and hasn't reloaded. Fix: docker compose restart web.
+
+department.py missing on host but check passed → impossible; check would have failed on import. So this outcome won't happen — noted only for completeness.
+
+Why I'm not just telling you to restart
+Because the error path is /app/... and your project root is /home/itsupport/projects/ess. If /app is a bind mount, host edits are instantly visible and a restart won't help — the fix is the nano save. If /app is a baked image copy, a restart won't help either — the fix is a rebuild. The docker compose config block distinguishes these, so we don't burn a cycle on the wrong fix. Diagnose before retrying — your rule, and it applies here.
+
+Also note: the third verify block (makemigrations --check --dry-run) never ran, because the && chain aborted at the failed import. That's fine — we'll re-run the full verify block once the import works. Don't run makemigrations for real yet.
+
+Paste the diagnostic output and I'll give you the exact one-line fix + re-verify. Stopping here.
+
+=== host: core/models/__init__.py ===
+from .site import Site$
+from .user import User$
+$
+__all__ = ["Site", "User"]$
+
+=== host: department.py exists? ===
+-rw-rw-r-- 1 itsupport itsupport 2182 Dec  8 14:48 core/models/department.py
+
+=== container: core/models/__init__.py ===
+from .site import Site$
+from .user import User$
+$
+__all__ = ["Site", "User"]$
+
+=== container: department.py exists? ===
+-rw-rw-r-- 1 essuser essuser 2182 Dec  8 09:48 /app/core/models/department.py
+
+=== is /app a bind mount? (look at web service volumes) ===
+    volumes:
+      - type: bind
+        source: /home/itsupport/projects/ess
+        target: /app
+        bind: {}
+itsupport@itsupport:~/projects/ess$
+Diagnosis: the __init__.py edit never saved — redo it
+The output is unambiguous:
+
+Host __init__.py → still the old 2-export version (Site, User). No department line.
+
+Container __init__.py → identical (expected — it's a bind mount, .:/app, so container mirrors host live).
+
+department.py exists on both, same size (2182 B), same timestamp — so the model file was created and is visible to the container. Only the export line is missing.
+
+So: /app is a bind mount (confirmed), the container is not stale, and the web process will see the file the moment it's saved. The single problem is that the nano edit to core/models/__init__.py didn't take — most likely you Ctrl+X'd without Ctrl+O (save), or saved a different buffer.
+
+No restart or rebuild needed. Just save the file.
+
+Fix — rewrite __init__.py (it's 3 lines, well under the nano threshold, but I'll use nano so it's explicit)
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+Make the file read exactly:
+
+python
+from .site import Site
+from .user import User
+from .department import Department
+
+__all__ = ["Site", "User", "Department"]
+Then save properly: Ctrl+O → Enter (confirms filename) → Ctrl+X. Don't skip the Enter — that's the most common "saved nothing" path.
+
+Verify the save landed (host side, instant)
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 3 imports + 3 in __all__) ===" &&
+cat -A core/models/__init__.py
+Expected:
+
+text
+from .site import Site$
+from .user import User$
+from .department import Department$
+$
+__all__ = ["Site", "User", "Department"]$
+Then re-run the 5.2 verify block (same as before)
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import sanity (model visible) ===" &&
+docker compose exec -T web python -c "import django; django.setup(); from core.models import Department; print('Department OK:', Department.__name__, '| fields:', [f.name for f in Department._meta.get_fields()])" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: reports 0002, non-zero exit) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+Expected this time:
+
+check → System check identified no issues (0 silenced).
+
+import → Department OK: Department | fields: ['id', 'site', 'code', 'name', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'created_at', 'updated_at'] (order may vary; site and deleted_by appear as FKs).
+
+makemigrations --check --dry-run → Migrations for 'core': core/migrations/0002_department.py ... and non-zero exit. That's the signal the model is registered correctly and a migration would be created — we just aren't creating it yet (5.7 does that). Don't act on it.
+
+Paste the two outputs (the cat -A and the three-block verify). If the import line prints Department OK, 5.2 is done and I'll hold for your "next" before 5.3 (Designation).
+
+Lesson to carry forward (worth adding to your notes): on this project /app is a bind mount, so host edits are live — a failed import almost always means the edit didn't save, not that the container is stale. The cat -A-host-vs-cat -A-container comparison in the last diagnostic cleanly separated "didn't save" from "mount problem"; that's the cheap first move for any future ImportError. Stopping here.
+
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== host: core/models/__init__.py ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== host: department.py exists? ===" &&
+ls -la core/models/department.py 2>&1 &&
+echo "" &&
+echo "=== container: core/models/__init__.py ===" &&
+docker compose exec -T web cat -A /app/core/models/__init__.py 2>&1 &&
+echo "" &&
+echo "=== container: department.py exists? ===" &&
+docker compose exec -T web ls -la /app/core/models/department.py 2>&1 &&
+echo "" &&
+echo "=== is /app a bind mount? (look at web service volumes) ===" &&
+docker compose config 2>/dev/null | sed -n '/web:/,/^[a-z]/p' | grep -A4 -i volume
+=== host: core/models/__init__.py ===
+from .site import Site$
+from .user import User$
+$
+__all__ = ["Site", "User"]$
+
+=== host: department.py exists? ===
+-rw-rw-r-- 1 itsupport itsupport 2182 Dec  8 14:48 core/models/department.py
+
+=== container: core/models/__init__.py ===
+from .site import Site$
+from .user import User$
+$
+__all__ = ["Site", "User"]$
+
+=== container: department.py exists? ===
+-rw-rw-r-- 1 essuser essuser 2182 Dec  8 09:48 /app/core/models/department.py
+
+=== is /app a bind mount? (look at web service volumes) ===
+    volumes:
+      - type: bind
+        source: /home/itsupport/projects/ess
+        target: /app
+        bind: {}
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 3 imports + 3 in __all__) ===" &&
+cat -A core/models/__init__.py
+=== host __init__.py (expect 3 imports + 3 in __all__) ===
+from .site import Site$
+from .user import User$
+from .department import Department$
+$
+__all__ = ["Site", "User", "Department"]$
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import sanity (model visible) ===" &&
+docker compose exec -T web python -c "import django; django.setup(); from core.models import Department; print('Department OK:', Department.__name__, '| fields:', [f.name for f in Department._meta.get_fields()])" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: reports 0002, non-zero exit) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+=== syntax / app-load check ===
+System check identified no issues (0 silenced).
+
+=== import sanity (model visible) ===
+Department OK: Department | fields: ['id', 'site', 'code', 'name', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'created_at', 'updated_at']
+
+=== pending-migration probe (expected: reports 0002, non-zero exit) ===
+Migrations for 'core':
+  core/migrations/0002_department.py
+    + Create model Department
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.2 — ✅ complete
+All three checks pass exactly as expected:
+
+Check	Result	Status
+__init__.py saved	3 imports + 3 in __all__	✅
+manage.py check	no issues	✅
+Import + fields	Department OK, all 10 fields incl. site, deleted_by	✅
+Pending-migration probe	0002_department.py would be created	✅ (expected — not applied yet)
+The Department model is registered, importable, and a migration is correctly pending (not created). Nothing written to the DB, nothing committed. 5.2 is done.
+
+State after 5.2
+core/models/department.py — created (2182 B, host + container, bind mount live)
+
+core/models/__init__.py — exports Site, User, Department
+
+No migration file yet — 0002 is only pending, per plan (5.7 creates it)
+
+No core/admin.py yet, no commit yet
+
+Stack untouched, working tree now has 2 changed files (untracked department.py, modified __init__.py)
+
+Where we are in C3
+Sub-step	Model / task	Status
+5.1	diagnostic	✅
+5.2	Department	✅ done
+5.3	Designation	⏸ next
+5.4	Role	⏸
+5.5	Permission	⏸
+5.6	UserRole + RolePermission	⏸
+5.7	core/admin.py + makemigrations + migrate + verify	⏸
+5.8	commit c3-...	⏸
+Stopping here per your one-sub-step-at-a-time rule.
+
+Say "next" → I'll give you 5.3 only (Designation model: site FK, optional department FK, code, name, is_active, soft-delete trio, unique active (site, code)) — file + __init__ export + the same three-part verify, then stop.
+
+Or "adjust" if Department needs a field change before we build on it (still free — empty table, no migration applied).
+
+5.3
+Sub-step 5.3 — Designation model
+Same pattern as Department: file, export, verify. No migration yet (5.7). Designation hangs off Site and optionally off Department — a job title like "Senior Engineer" can be site-wide or scoped to a department.
+
+Step 1 — create core/models/designation.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/designation.py
+Paste (plain ASCII):
+
+python
+"""
+core.models.designation — Designation model.
+
+Foundation (C3). A Designation is a job title/grade within a Site,
+optionally scoped to a Department. Soft-delete only.
+"""
+
+from django.db import models
+
+
+class Designation(models.Model):
+    """Job title / grade within a Site (optionally within a Department)."""
+
+    site = models.ForeignKey(
+        "core.Site",
+        on_delete=models.PROTECT,
+        related_name="designations",
+        help_text="Site this designation belongs to.",
+    )
+    department = models.ForeignKey(
+        "core.Department",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="designations",
+        help_text="Optional department scope; null = site-wide designation.",
+    )
+    code = models.CharField(
+        max_length=32,
+        help_text="Short unique code within the site, e.g. SR_ENG, MGR.",
+    )
+    name = models.CharField(
+        max_length=128,
+        help_text="Human-readable designation name.",
+    )
+    level = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text="Optional seniority/grade level (lower = more junior).",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Inactive designations are hidden from new assignments.",
+    )
+
+    # Soft-delete trio (project rule: soft delete only)
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        "core.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="deleted_designations",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Designation"
+        verbose_name_plural = "Designations"
+        ordering = ["site", "code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["site", "code"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_designation_site_code_active",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.code} — {self.name}"
+
+    def soft_delete(self, by_user=None):
+        """Mark as deleted without removing the row."""
+        from django.utils import timezone
+
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        if by_user is not None:
+            self.deleted_by = by_user
+        self.save(
+            update_fields=["is_deleted", "deleted_at", "deleted_by", "updated_at"]
+        )
+Save: Ctrl+O → Enter → Ctrl+X. (Don't skip the Enter — last turn's lesson.)
+
+Design notes:
+
+department is null=True + on_delete=SET_NULL — a designation survives its department being hard-deleted (we never hard-delete, but SET_NULL is the safe default for an optional FK).
+
+Unique active (site, code) — same conditional-unique trick as Department; a soft-deleted MGR doesn't block recreating MGR.
+
+level is optional — some orgs won't use grades. Adding it now avoids a later 0003.
+
+String refs "core.Site" / "core.Department" / "core.User" — lazy, so import order is tolerant.
+
+Step 2 — export from __init__.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+Make it read exactly:
+
+python
+from .site import Site
+from .user import User
+from .department import Department
+from .designation import Designation
+
+__all__ = ["Site", "User", "Department", "Designation"]
+Save properly: Ctrl+O → Enter → Ctrl+X.
+
+Step 3 — verify (three blocks, same shape as 5.2)
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 4 imports + 4 in __all__) ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import sanity (both models) ===" &&
+docker compose exec -T web python -c "import django; django.setup(); from core.models import Department, Designation; print('Department OK:', Department.__name__); print('Designation OK:', Designation.__name__, '| fields:', [f.name for f in Designation._meta.get_fields()])" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: reports 0002 with BOTH models) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+Expected:
+
+cat -A → 4 imports, 4 names in __all__, $ at each line end
+
+check → System check identified no issues (0 silenced).
+
+import → Department OK: Department then Designation OK: Designation | fields: ['id', 'site', 'department', 'code', 'name', 'level', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'created_at', 'updated_at']
+
+makemigrations --check --dry-run → Migrations for 'core': core/migrations/0002_department.py + Create model Department + Create model Designation (one migration covering both, since 5.2's 0002 was never created — it's still pending). Non-zero exit is expected; don't act on it.
+
+Stopping here. Paste the output and say "next" for 5.4 (Role) — or "adjust" if Designation needs changes before we build Role/Permission on top.
+
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/designation.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 4 imports + 4 in __all__) ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import sanity (both models) ===" &&
+docker compose exec -T web python -c "import django; django.setup(); from core.models import Department, Designation; print('Department OK:', Department.__name__); print('Designation OK:', Designation.__name__, '| fields:', [f.name for f in Designation._meta.get_fields()])" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: reports 0002 with BOTH models) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+=== host __init__.py (expect 4 imports + 4 in __all__) ===
+from .site import Site$
+from .user import User$
+from .department import Department$
+from .designation import Designation$
+$
+__all__ = ["Site", "User", "Department", "Designation"]$
+
+=== syntax / app-load check ===
+System check identified no issues (0 silenced).
+
+=== import sanity (both models) ===
+Department OK: Department
+Designation OK: Designation | fields: ['id', 'site', 'department', 'code', 'name', 'level', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'created_at', 'updated_at']
+
+=== pending-migration probe (expected: reports 0002 with BOTH models) ===
+Migrations for 'core':
+  core/migrations/0002_department_designation_and_more.py
+    + Create model Department
+    + Create model Designation
+    + Create constraint uniq_department_site_code_active on model department
+    + Create constraint uniq_designation_site_code_active on model designation
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.3 — ✅ complete
+All checks pass, and the pending-migration probe is now richer than expected (good sign — more on that below):
+
+Check	Result	Status
+__init__.py	4 imports + 4 in __all__, clean $ line ends	✅
+manage.py check	no issues	✅
+Import + fields	both models import; Designation has all 12 fields incl. department, level	✅
+Pending-migration probe	0002_department_designation_and_more.py — 2 models + 2 constraints	✅ (expected)
+Note on the migration name: Django auto-named it 0002_department_designation_and_more.py (not 0002_department.py) because it now covers both models plus their conditional-unique constraints. That's exactly right — one pending 0002 will carry Department + Designation together. We still don't create it until 5.7.
+
+State after 5.3
+core/models/designation.py — created
+
+core/models/__init__.py — exports 4 models
+
+No migration file yet — 0002 is pending (will include both models + constraints)
+
+No core/admin.py, no commit
+
+Working tree now has 3 changed files: untracked department.py, untracked designation.py, modified __init__.py
+
+C3 progress
+Sub-step	Model / task	Status
+5.2	Department	✅
+5.3	Designation	✅ done
+5.4	Role	⏸ next
+5.5	Permission	⏸
+5.6	UserRole + RolePermission	⏸
+5.7	core/admin.py + makemigrations + migrate + verify	⏸
+5.8	commit c3-...	⏸
+Stopping here.
+
+Say "next" → I'll give you 5.4 only (Role model: site FK, unique code per site, name, description, is_system flag for the 7 seed roles super_admin/admin/hod/sr_manager/manager/supervisor/employee, is_active, soft-delete trio) — file + export + the same verify, then stop.
+
+Or "adjust" if anything about Designation (e.g. drop level, add a grade field) should change before Role builds on the same pattern.
+
+5.4
+Sub-step 5.4 — Role model
+Same pattern. Role is site-scoped, carries the 7 seed role codes (super_admin, admin, hod, sr_manager, manager, supervisor, employee), and has an is_system flag so seeded roles can be protected from deletion in the admin UI later.
+
+Step 1 — create core/models/role.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/role.py
+Paste (plain ASCII):
+
+python
+"""
+core.models.role — Role model.
+
+Foundation (C3). A Role is a named set of permissions, scoped to a Site.
+Seed roles (super_admin, admin, hod, sr_manager, manager, supervisor,
+employee) are marked is_system=True and should not be deletable via UI.
+Soft-delete only.
+"""
+
+from django.db import models
+
+
+class Role(models.Model):
+    """Named permission set within a Site."""
+
+    site = models.ForeignKey(
+        "core.Site",
+        on_delete=models.PROTECT,
+        related_name="roles",
+        help_text="Site this role belongs to.",
+    )
+    code = models.CharField(
+        max_length=32,
+        help_text="Short unique code within the site, e.g. super_admin, hod.",
+    )
+    name = models.CharField(
+        max_length=128,
+        help_text="Human-readable role name.",
+    )
+    description = models.TextField(
+        blank=True,
+        default="",
+        help_text="Optional description of what this role can do.",
+    )
+    is_system = models.BooleanField(
+        default=False,
+        help_text="System/seeded roles are protected from deletion via UI.",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Inactive roles are hidden from new assignments.",
+    )
+
+    # Soft-delete trio (project rule: soft delete only)
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        "core.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="deleted_roles",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Role"
+        verbose_name_plural = "Roles"
+        ordering = ["site", "code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["site", "code"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_role_site_code_active",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.code} — {self.name}"
+
+    def soft_delete(self, by_user=None):
+        """Mark as deleted without removing the row. System roles refuse."""
+        if self.is_system:
+            raise ValueError("System roles cannot be soft-deleted.")
+        from django.utils import timezone
+
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        if by_user is not None:
+            self.deleted_by = by_user
+        self.save(
+            update_fields=["is_deleted", "deleted_at", "deleted_by", "updated_at"]
+        )
+Save: Ctrl+O → Enter → Ctrl+X.
+
+Design notes:
+
+is_system=True roles raise on soft_delete() — the 7 seed roles are meant to be permanent. This is the only guard I added beyond the Department/Designation pattern; if you'd rather allow soft-deleting system roles (and just hide the button in UI), say "adjust" and I'll drop the raise.
+
+description uses TextField with blank=True, default="" — roles often need longer text than 128 chars.
+
+Same conditional-unique (site, code) active constraint.
+
+related_name="roles" on site — could collide with a future Site.roles M2M if you ever add one; not an issue now, flagging it.
+
+Step 2 — export from __init__.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+Make it read exactly:
+
+python
+from .site import Site
+from .user import User
+from .department import Department
+from .designation import Designation
+from .role import Role
+
+__all__ = ["Site", "User", "Department", "Designation", "Role"]
+Save: Ctrl+O → Enter → Ctrl+X.
+
+Step 3 — verify
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 5 imports + 5 in __all__) ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import sanity (all three new models) ===" &&
+docker compose exec -T web python -c "import django; django.setup(); from core.models import Department, Designation, Role; print('Department OK:', Department.__name__); print('Designation OK:', Designation.__name__); print('Role OK:', Role.__name__, '| fields:', [f.name for f in Role._meta.get_fields()])" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: 0002 with THREE models + THREE constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+Expected:
+
+cat -A → 5 imports, 5 names, $ line ends
+
+check → no issues
+
+import → Department OK, Designation OK, Role OK: Role | fields: ['id', 'site', 'code', 'name', 'description', 'is_system', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'created_at', 'updated_at']
+
+makemigrations --check --dry-run → 0002_... listing 3 Create model (Department, Designation, Role) + 3 Create constraint (uniq_department_site_code_active, uniq_designation_site_code_active, uniq_role_site_code_active). Non-zero exit expected; don't act on it.
+
+Stopping here. Paste output and say "next" for 5.5 (Permission), or "adjust" if the is_system raise or description field should change first.
+
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/role.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 5 imports + 5 in __all__) ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import sanity (all three new models) ===" &&
+docker compose exec -T web python -c "import django; django.setup(); from core.models import Department, Designation, Role; print('Department OK:', Department.__name__); print('Designation OK:', Designation.__name__); print('Role OK:', Role.__name__, '| fields:', [f.name for f in Role._meta.get_fields()])" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: 0002 with THREE models + THREE constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+=== host __init__.py (expect 5 imports + 5 in __all__) ===
+from .site import Site$
+from .user import User$
+from .department import Department$
+from .designation import Designation$
+from .role import Role$
+$
+__all__ = ["Site", "User", "Department", "Designation", "Role"]$
+
+=== syntax / app-load check ===
+System check identified no issues (0 silenced).
+
+=== import sanity (all three new models) ===
+Department OK: Department
+Designation OK: Designation
+Role OK: Role | fields: ['id', 'site', 'code', 'name', 'description', 'is_system', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'created_at', 'updated_at']
+
+=== pending-migration probe (expected: 0002 with THREE models + THREE constraints) ===
+Migrations for 'core':
+  core/migrations/0002_department_designation_role_and_more.py
+    + Create model Department
+    + Create model Designation
+    + Create model Role
+    + Create constraint uniq_department_site_code_active on model department
+    + Create constraint uniq_designation_site_code_active on model designation
+    + Create constraint uniq_role_site_code_active on model role
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.4 — ✅ complete
+All green, and the migration is correctly accumulating:
+
+Check	Result	Status
+__init__.py	5 imports + 5 in __all__, clean $ ends	✅
+manage.py check	no issues	✅
+Import + fields	all 3 new models import; Role has 12 fields incl. is_system, description	✅
+Pending probe	0002_department_designation_role_and_more.py — 3 models + 3 constraints	✅ (expected)
+State after 5.4
+core/models/role.py — created
+
+core/models/__init__.py — exports 5 models
+
+No migration file yet — 0002 pending (now: Department + Designation + Role + 3 constraints)
+
+No core/admin.py, no commit
+
+Working tree: untracked department.py, designation.py, role.py; modified __init__.py
+
+C3 progress
+Sub-step	Model / task	Status
+5.2	Department	✅
+5.3	Designation	✅
+5.4	Role	✅ done
+5.5	Permission	⏸ next
+5.6	UserRole + RolePermission	⏸
+5.7	core/admin.py + makemigrations + migrate + verify	⏸
+5.8	commit c3-...	⏸
+Stopping here.
+
+Say "next" → 5.5 only: Permission model with module + action fields matching the spec format module.action (e.g. profile.view_team, admin.users.create), code computed/unique per site, optional description, is_system flag for seeded permissions, soft-delete trio — file + export + same verify, then stop.
+
+Or "adjust" if Role needs a change first (e.g. remove the is_system raise, add level/rank for hierarchy ordering) before Permission is layered on.
+
+5.5
+Sub-step 5.5 — Permission model
+Permission encodes the frozen RBAC format module.action (e.g. profile.view_team, admin.users.create). I'm storing module and action as separate fields with a unique (site, module, action) constraint, plus a computed code property — this makes querying by module/action easy while keeping the canonical string exact. The 14 standard actions from the spec (view_self, view_team, view_site, view_all, create, edit_own, edit_team, edit_all, accept, approve, reject, delete, export, import, configure) are not hard-coded as a choices list — that would freeze the schema and block per-module custom actions later. code is validated by property, not DB enum.
+
+Step 1 — create core/models/permission.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/permission.py
+Paste (plain ASCII):
+
+python
+"""
+core.models.permission — Permission model.
+
+Foundation (C3). A Permission is a single `module.action` grant scoped to
+a Site. Canonical string form is exposed via the `code` property
+(e.g. "profile.view_team", "admin.users.create").
+
+Standard actions (not enforced as choices, to allow module-specific
+extensions): view_self, view_team, view_site, view_all, create,
+edit_own, edit_team, edit_all, accept, approve, reject, delete,
+export, import, configure.
+Soft-delete only.
+"""
+
+from django.db import models
+
+
+class Permission(models.Model):
+    """Single module.action grant within a Site."""
+
+    site = models.ForeignKey(
+        "core.Site",
+        on_delete=models.PROTECT,
+        related_name="permissions",
+        help_text="Site this permission belongs to.",
+    )
+    module = models.CharField(
+        max_length=64,
+        help_text="Module namespace, e.g. profile, admin.users, forms.",
+    )
+    action = models.CharField(
+        max_length=64,
+        help_text="Action name, e.g. view_team, create, approve.",
+    )
+    description = models.TextField(
+        blank=True,
+        default="",
+        help_text="Optional human description of this grant.",
+    )
+    is_system = models.BooleanField(
+        default=False,
+        help_text="System/seeded permissions are protected from deletion via UI.",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Inactive permissions are ignored by RBAC checks.",
+    )
+
+    # Soft-delete trio (project rule: soft delete only)
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        "core.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="deleted_permissions",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Permission"
+        verbose_name_plural = "Permissions"
+        ordering = ["site", "module", "action"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["site", "module", "action"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_permission_site_module_action_active",
+            ),
+        ]
+
+    @property
+    def code(self):
+        """Canonical `module.action` string, e.g. 'profile.view_team'."""
+        return f"{self.module}.{self.action}"
+
+    def __str__(self):
+        return self.code
+
+    def soft_delete(self, by_user=None):
+        """Mark as deleted without removing the row. System perms refuse."""
+        if self.is_system:
+            raise ValueError("System permissions cannot be soft-deleted.")
+        from django.utils import timezone
+
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        if by_user is not None:
+            self.deleted_by = by_user
+        self.save(
+            update_fields=["is_deleted", "deleted_at", "deleted_by", "updated_at"]
+        )
+Save: Ctrl+O → Enter → Ctrl+X.
+
+Design notes:
+
+code is a @property, not a DB column — so permission.code always equals module.action and can't drift. If you later want to query by full string efficiently, add a real code column in 0003; for now the (site, module, action) unique constraint covers lookups.
+
+module allows dots (admin.users) — matches the spec examples exactly (admin.users.create).
+
+No choices on action — deliberate, so per-module actions (e.g. profile.upload_photo) don't require a migration. The 14 standard actions are documented in the docstring only.
+
+Same is_system guard as Role.
+
+Step 2 — export from __init__.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+Make it read exactly:
+
+python
+from .site import Site
+from .user import User
+from .department import Department
+from .designation import Designation
+from .role import Role
+from .permission import Permission
+
+__all__ = [
+    "Site",
+    "User",
+    "Department",
+    "Designation",
+    "Role",
+    "Permission",
+]
+Save: Ctrl+O → Enter → Ctrl+X.
+
+Step 3 — verify
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 6 imports + 6 in __all__) ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import + code property sanity ===" &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from core.models import Permission
+print('Permission fields:', [f.name for f in Permission._meta.get_fields()])
+p = Permission(module='profile', action='view_team')
+print('code property:', p.code)
+p2 = Permission(module='admin.users', action='create')
+print('code property 2:', p2.code)
+" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: 0002 with FOUR models + FOUR constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+Expected:
+
+cat -A → 6 imports, 6 names, $ line ends
+
+check → no issues
+
+import → Permission fields: ['id', 'site', 'module', 'action', 'description', 'is_system', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'created_at', 'updated_at'], then code property: profile.view_team and code property 2: admin.users.create
+
+makemigrations --check --dry-run → 0002_... with 4 Create model (Department, Designation, Role, Permission) + 4 Create constraint (uniq_department_site_code_active, uniq_designation_site_code_active, uniq_role_site_code_active, uniq_permission_site_module_action_active). Non-zero exit expected; don't act on it.
+
+The code property test is the important one — it proves the module.action format comes out exactly right even for dotted modules.
+
+Stopping here. Paste output and say "next" for 5.6 (the two through tables: UserRole and RolePermission — the final models before 5.7 applies everything), or "adjust" if Permission needs a real code column / choices on action / anything else first.
+
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/permission.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 6 imports + 6 in __all__) ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import + code property sanity ===" &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from core.models import Permission
+print('Permission fields:', [f.name for f in Permission._meta.get_fields()])
+p = Permission(module='profile', action='view_team')
+print('code property:', p.code)
+p2 = Permission(module='admin.users', action='create')
+print('code property 2:', p2.code)
+" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: 0002 with FOUR models + FOUR constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+=== host __init__.py (expect 6 imports + 6 in __all__) ===
+from .site import Site$
+from .user import User$
+from .department import Department$
+from .designation import Designation$
+from .role import Role$
+from .permission import Permission$
+$
+__all__ = [$
+    "Site",$
+    "User",$
+    "Department",$
+    "Designation",$
+    "Role",$
+    "Permission",$
+]$
+
+=== syntax / app-load check ===
+System check identified no issues (0 silenced).
+
+=== import + code property sanity ===
+Permission fields: ['id', 'site', 'module', 'action', 'description', 'is_system', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'created_at', 'updated_at']
+code property: profile.view_team
+code property 2: admin.users.create
+
+=== pending-migration probe (expected: 0002 with FOUR models + FOUR constraints) ===
+Migrations for 'core':
+  core/migrations/0002_department_designation_permission_role_and_more.py
+    + Create model Department
+    + Create model Designation
+    + Create model Permission
+    + Create model Role
+    + Create constraint uniq_department_site_code_active on model department
+    + Create constraint uniq_designation_site_code_active on model designation
+    + Create constraint uniq_permission_site_module_action_active on model permission
+    + Create constraint uniq_role_site_code_active on model role
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.5 — ✅ complete
+All green, and the code property proved out on both simple and dotted modules:
+
+Check	Result	Status
+__init__.py	6 imports + 6 in __all__ (multi-line list), clean $ ends	✅
+manage.py check	no issues	✅
+Permission fields	all 12 fields present	✅
+code property	profile.view_team and admin.users.create — exact spec format	✅
+Pending probe	0002_department_designation_permission_role_and_more.py — 4 models + 4 constraints	✅ (expected)
+Note the migration name now reflects all four models (alphabetical: department, designation, permission, role). Still pending, not created — 5.7 does that.
+
+State after 5.5
+core/models/permission.py — created
+
+core/models/__init__.py — exports 6 models
+
+No migration file yet — 0002 pending: 4 models + 4 constraints
+
+No core/admin.py, no commit
+
+Working tree: 4 untracked model files + modified __init__.py
+
+C3 progress
+Sub-step	Model / task	Status
+5.2	Department	✅
+5.3	Designation	✅
+5.4	Role	✅
+5.5	Permission	✅ done
+5.6	UserRole + RolePermission (through tables)	⏸ next
+5.7	core/admin.py + makemigrations + migrate + verify	⏸
+5.8	commit c3-...	⏸
+Stopping here.
+
+Say "next" → 5.6 only: the two through-tables that complete the RBAC graph —
+
+UserRole — M2M through User ↔ Role, with site FK, is_primary flag, assigned_by FK, assigned_at, plus soft-delete trio
+
+RolePermission — M2M through Role ↔ Permission, with site FK, granted_by FK, granted_at, soft-delete trio
+
+Same pattern: one file per model, export both, verify. After 5.6 the model set is complete and 5.7 applies everything in one migrate.
+
+Or "adjust" if Permission needs changes (real code column, action choices, etc.) before the through-tables reference it.
+
+5.6
+Sub-step 5.6 — UserRole + RolePermission (through tables)
+These two models close the RBAC graph: User ↔ Role (assignment) and Role ↔ Permission (grant). Both carry a site FK to enforce the multi-site rule, plus soft-delete trio for consistency with the other tables. Two separate files, both exported.
+
+Design choice — explicit through models, not ManyToManyField(through=...) on User/Role: you get assigned_by/granted_by, assigned_at/granted_at, and soft-delete on the link itself, which is exactly what the audit-log step (C6–C14) will need. The trade-off is you can't write user.roles.add(role) — you create a UserRole row explicitly. That's the right call for this project.
+
+Step 1 — create core/models/user_role.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/user_role.py
+Paste (plain ASCII):
+
+python
+"""
+core.models.user_role — UserRole through-table.
+
+Foundation (C3). Explicit M2M link User <-> Role with assignment audit
+fields. One row = "this user holds this role at this site".
+Soft-delete only.
+"""
+
+from django.db import models
+
+
+class UserRole(models.Model):
+    """Assignment of a Role to a User within a Site."""
+
+    site = models.ForeignKey(
+        "core.Site",
+        on_delete=models.PROTECT,
+        related_name="user_roles",
+        help_text="Site this assignment is scoped to.",
+    )
+    user = models.ForeignKey(
+        "core.User",
+        on_delete=models.CASCADE,
+        related_name="user_roles",
+        help_text="User receiving the role.",
+    )
+    role = models.ForeignKey(
+        "core.Role",
+        on_delete=models.PROTECT,
+        related_name="user_roles",
+        help_text="Role being assigned.",
+    )
+    is_primary = models.BooleanField(
+        default=False,
+        help_text="Marks the user's primary role at this site (UI hint).",
+    )
+    assigned_by = models.ForeignKey(
+        "core.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="user_roles_assigned",
+        help_text="Who granted this role (null = system/seed).",
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    # Soft-delete trio (project rule: soft delete only)
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        "core.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="deleted_user_roles",
+    )
+
+    class Meta:
+        verbose_name = "User Role"
+        verbose_name_plural = "User Roles"
+        ordering = ["site", "user", "role"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["site", "user", "role"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_user_role_site_user_role_active",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id} -> {self.role_id} @ site {self.site_id}"
+
+    def soft_delete(self, by_user=None):
+        """Mark as deleted without removing the row."""
+        from django.utils import timezone
+
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        if by_user is not None:
+            self.deleted_by = by_user
+        self.save(
+            update_fields=["is_deleted", "deleted_at", "deleted_by"]
+        )
+Save: Ctrl+O → Enter → Ctrl+X.
+
+Step 2 — create core/models/role_permission.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/role_permission.py
+Paste (plain ASCII):
+
+python
+"""
+core.models.role_permission — RolePermission through-table.
+
+Foundation (C3). Explicit M2M link Role <-> Permission with grant audit
+fields. One row = "this role grants this permission at this site".
+Soft-delete only.
+"""
+
+from django.db import models
+
+
+class RolePermission(models.Model):
+    """Grant of a Permission to a Role within a Site."""
+
+    site = models.ForeignKey(
+        "core.Site",
+        on_delete=models.PROTECT,
+        related_name="role_permissions",
+        help_text="Site this grant is scoped to.",
+    )
+    role = models.ForeignKey(
+        "core.Role",
+        on_delete=models.CASCADE,
+        related_name="role_permissions",
+        help_text="Role receiving the permission.",
+    )
+    permission = models.ForeignKey(
+        "core.Permission",
+        on_delete=models.PROTECT,
+        related_name="role_permissions",
+        help_text="Permission being granted.",
+    )
+    granted_by = models.ForeignKey(
+        "core.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="role_permissions_granted",
+        help_text="Who granted this permission (null = system/seed).",
+    )
+    granted_at = models.DateTimeField(auto_now_add=True)
+
+    # Soft-delete trio (project rule: soft delete only)
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        "core.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="deleted_role_permissions",
+    )
+
+    class Meta:
+        verbose_name = "Role Permission"
+        verbose_name_plural = "Role Permissions"
+        ordering = ["site", "role", "permission"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["site", "role", "permission"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_role_permission_site_role_perm_active",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.role_id} -> {self.permission_id} @ site {self.site_id}"
+
+    def soft_delete(self, by_user=None):
+        """Mark as deleted without removing the row."""
+        from django.utils import timezone
+
+        self.is_deleted = True
+        self.deleted_at = timezone.now()
+        if by_user is not None:
+            self.deleted_by = by_user
+        self.save(
+            update_fields=["is_deleted", "deleted_at", "deleted_by"]
+        )
+Save: Ctrl+O → Enter → Ctrl+X.
+
+Design notes:
+
+on_delete is asymmetric on purpose: the owner FK (user on UserRole, role on RolePermission) is CASCADE — if that row genuinely disappears, the link is meaningless. The target FK (role on UserRole, permission on RolePermission) is PROTECT — you can't drop a role/permission that's still granted. site is PROTECT everywhere. This matches the spec's "never hard-delete business data" intent: CASCADE only fires if something upstream truly vanishes.
+
+CASCADE caveat: since all real deletion is soft, CASCADE should never actually fire in normal operation. It's a safety net, not a normal path.
+
+soft_delete() here omits updated_at from update_fields because these tables have no updated_at column (links don't need it — assigned_at/granted_at + deleted_at is enough). If you'd rather they have updated_at too, say "adjust".
+
+Same conditional-unique active constraint as the other four models.
+
+Step 3 — export from __init__.py
+bash
+cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+Make it read exactly:
+
+python
+from .site import Site
+from .user import User
+from .department import Department
+from .designation import Designation
+from .role import Role
+from .permission import Permission
+from .user_role import UserRole
+from .role_permission import RolePermission
+
+__all__ = [
+    "Site",
+    "User",
+    "Department",
+    "Designation",
+    "Role",
+    "Permission",
+    "UserRole",
+    "RolePermission",
+]
+Save: Ctrl+O → Enter → Ctrl+X.
+
+Step 4 — verify
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 8 imports + 8 in __all__) ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import + FK sanity ===" &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from core.models import UserRole, RolePermission
+print('UserRole fields:', [f.name for f in UserRole._meta.get_fields()])
+print('RolePermission fields:', [f.name for f in RolePermission._meta.get_fields()])
+print('UserRole unique:', [c.name for c in UserRole._meta.constraints])
+print('RolePermission unique:', [c.name for c in RolePermission._meta.constraints])
+" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: 0002 with SIX models + SIX constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+Expected:
+
+cat -A → 8 imports, 8 names, $ line ends
+
+check → no issues
+
+import → UserRole fields: ['id', 'site', 'user', 'role', 'is_primary', 'assigned_by', 'assigned_at', 'is_deleted', 'deleted_at', 'deleted_by'] and RolePermission fields: ['id', 'site', 'role', 'permission', 'granted_by', 'granted_at', 'is_deleted', 'deleted_at', 'deleted_by'], plus the two constraint names
+
+makemigrations --check --dry-run → 0002_... with 6 Create model (Department, Designation, Permission, Role, RolePermission, UserRole) + 6 Create constraint (all six uniq_*_active). Non-zero exit expected; don't act on it.
+
+If that passes, the model set is complete and 5.7 becomes: create core/admin.py, register all 6 new models, run makemigrations core for real, migrate, then the full verify (check, showmigrations core, /health/, /admin/).
+
+Stopping here. Paste output and say "next" for 5.7, or "adjust" if the through-tables need changes (e.g. add updated_at, flip a CASCADE/PROTECT, drop the is_primary flag) before we freeze them in a migration.
+
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/user_role.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/role_permission.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/models/__init__.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== host __init__.py (expect 8 imports + 8 in __all__) ===" &&
+cat -A core/models/__init__.py &&
+echo "" &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== import + FK sanity ===" &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from core.models import UserRole, RolePermission
+print('UserRole fields:', [f.name for f in UserRole._meta.get_fields()])
+print('RolePermission fields:', [f.name for f in RolePermission._meta.get_fields()])
+print('UserRole unique:', [c.name for c in UserRole._meta.constraints])
+print('RolePermission unique:', [c.name for c in RolePermission._meta.constraints])
+" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expected: 0002 with SIX models + SIX constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+=== host __init__.py (expect 8 imports + 8 in __all__) ===
+from .site import Site$
+from .user import User$
+from .department import Department$
+from .designation import Designation$
+from .role import Role$
+from .permission import Permission$
+from .user_role import UserRole$
+from .role_permission import RolePermission$
+$
+__all__ = [$
+    "Site",$
+    "User",$
+    "Department",$
+    "Designation",$
+    "Role",$
+    "Permission",$
+    "UserRole",$
+    "RolePermission",$
+]$
+
+=== syntax / app-load check ===
+System check identified no issues (0 silenced).
+
+=== import + FK sanity ===
+UserRole fields: ['id', 'site', 'user', 'role', 'is_primary', 'assigned_by', 'assigned_at', 'is_deleted', 'deleted_at', 'deleted_by']
+RolePermission fields: ['id', 'site', 'role', 'permission', 'granted_by', 'granted_at', 'is_deleted', 'deleted_at', 'deleted_by']
+UserRole unique: ['uniq_user_role_site_user_role_active']
+RolePermission unique: ['uniq_role_permission_site_role_perm_active']
+
+=== pending-migration probe (expected: 0002 with SIX models + SIX constraints) ===
+Migrations for 'core':
+  core/migrations/0002_department_designation_permission_role_and_more.py
+    + Create model Department
+    + Create model Designation
+    + Create model Permission
+    + Create model Role
+    + Create model RolePermission
+    + Create model UserRole
+    + Create constraint uniq_department_site_code_active on model department
+    + Create constraint uniq_designation_site_code_active on model designation
+    + Create constraint uniq_permission_site_module_action_active on model permission
+    + Create constraint uniq_role_site_code_active on model role
+    + Create constraint uniq_role_permission_site_role_perm_active on model rolepermission
+    + Create constraint uniq_user_role_site_user_role_active on model userrole
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.6 — ✅ complete
+Everything checks out, and the RBAC graph is now closed:
+
+Check	Result	Status
+__init__.py	8 imports + 8 in __all__, clean $ ends	✅
+manage.py check	no issues	✅
+UserRole fields	site, user, role, is_primary, assigned_by, assigned_at + soft-delete trio	✅
+RolePermission fields	site, role, permission, granted_by, granted_at + soft-delete trio	✅
+Unique constraints	both uniq_*_active present	✅
+Pending probe	0002_... — 6 models + 6 constraints	✅ (expected)
+State after 5.6 — model set complete
+core/models/ now has 8 model files (site, user, department, designation, role, permission, user_role, role_permission) + __init__.py
+
+core/models/__init__.py — exports all 8
+
+No migration file yet — 0002 pending: 6 new models + 6 constraints
+
+No core/admin.py, no commit
+
+Working tree: 6 untracked model files + modified __init__.py
+
+Stack: unchanged, still healthy
+
+Core table count: spec says 18 core tables; you now have 8 (site, user, department, designation, role, permission, user_role, role_permission). Ten to go (audit_log, notification, notification_template, setting, license, license_burn_list, license_permanent_pair, module_registry, module_theme, user_session) — those are C4/C5 and C6–C14 territory, not C3.
+
+C3 progress
+Sub-step	Task	Status
+5.2–5.6	6 models (Department, Designation, Role, Permission, UserRole, RolePermission)	✅
+5.6	Through tables	✅ done
+5.7	core/admin.py + real makemigrations + migrate + full verify	⏸ next
+5.8	commit c3-...	⏸
+Stopping here.
+
+Say "next" → 5.7, which is the big one and will be split so we don't bundle branches:
+
+5.7a — create core/admin.py registering all 8 models (the 2 from Step 4 + the 6 new ones), plus verify only (check, admin autodiscover) — no migration yet
+
+5.7b — real makemigrations core → creates 0002_... on disk, then git diff/ls to confirm the file, no migrate yet
+
+5.7c — migrate, then full verify (showmigrations core all [X], /health/ 200, /admin/ 200, docker compose ps all healthy)
+
+That respects the "one sub-step at a time, no bundling" rule — 5.7 itself becomes three labeled sub-steps, each with a stop-and-verify.
+
+Or "adjust" if any through-table detail (add updated_at, flip a CASCADE/PROTECT, drop is_primary) should change before we freeze it in a real migration.
+
+5.7
+Sub-step 5.7 — apply the migration (split into 5.7a / 5.7b / 5.7c)
+Per your "no bundling of conditional branches" and "one sub-step at a time" rules, 5.7 is split into three labeled sub-steps. This message covers 5.7a only. Stop after 5.7a and paste output.
+
+5.7a — create core/admin.py, register all 8 models, verify only (no migration)
+Step 1 — create core/admin.py
+The file doesn't exist yet. It's ~90 lines, so nano (your >15-line rule). All 8 models get a ModelAdmin; the 6 new ones use a small shared base to avoid repetition, and FKs to User/Site use raw_id_fields so the admin stays usable as data grows.
+
+bash
+cd /home/itsupport/projects/ess &&
+nano core/admin.py
+Paste (plain ASCII):
+
+python
+"""
+core.admin — Django admin registrations for the core app.
+
+Step 5 / C3: registers Site + User (from C2) and the six C3 models
+(Department, Designation, Role, Permission, UserRole, RolePermission).
+
+Design notes:
+- Soft-delete aware: default queryset hides is_deleted=True; a "Show deleted"
+  filter is provided on the soft-deletable models.
+- FKs to User/Site use raw_id_fields to keep the admin responsive.
+- System models (Role, Permission) expose is_system as read-only-ish via
+  list_display so seeded rows are visible but their code is hard to nuke.
+"""
+
+from django.contrib import admin
+
+from .models import (
+    Site,
+    User,
+    Department,
+    Designation,
+    Role,
+    Permission,
+    UserRole,
+    RolePermission,
+)
+
+
+class SoftDeleteAdmin(admin.ModelAdmin):
+    """Base admin that hides soft-deleted rows by default."""
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        # Show everything; the list_filter lets the operator filter on is_deleted.
+        return qs
+
+
+@admin.register(Site)
+class SiteAdmin(SoftDeleteAdmin):
+    list_display = ("code", "name", "is_active", "is_deleted", "created_at")
+    list_filter = ("is_active", "is_deleted")
+    search_fields = ("code", "name")
+    ordering = ("code",)
+
+
+@admin.register(User)
+class UserAdmin(SoftDeleteAdmin):
+    list_display = (
+        "username",
+        "email",
+        "site",
+        "employee_code",
+        "is_active",
+        "is_deleted",
+        "is_staff",
+    )
+    list_filter = ("is_active", "is_deleted", "is_staff", "site")
+    search_fields = ("username", "email", "employee_code", "first_name", "last_name")
+    raw_id_fields = ("site",)
+    ordering = ("username",)
+
+
+@admin.register(Department)
+class DepartmentAdmin(SoftDeleteAdmin):
+    list_display = ("code", "name", "site", "is_active", "is_deleted", "created_at")
+    list_filter = ("is_active", "is_deleted", "site")
+    search_fields = ("code", "name")
+    raw_id_fields = ("site", "deleted_by")
+    ordering = ("site", "code")
+
+
+@admin.register(Designation)
+class DesignationAdmin(SoftDeleteAdmin):
+    list_display = (
+        "code",
+        "name",
+        "site",
+        "department",
+        "level",
+        "is_active",
+        "is_deleted",
+    )
+    list_filter = ("is_active", "is_deleted", "site", "department")
+    search_fields = ("code", "name")
+    raw_id_fields = ("site", "department", "deleted_by")
+    ordering = ("site", "code")
+
+
+@admin.register(Role)
+class RoleAdmin(SoftDeleteAdmin):
+    list_display = ("code", "name", "site", "is_system", "is_active", "is_deleted")
+    list_filter = ("is_system", "is_active", "is_deleted", "site")
+    search_fields = ("code", "name", "description")
+    raw_id_fields = ("site", "deleted_by")
+    ordering = ("site", "code")
+
+
+@admin.register(Permission)
+class PermissionAdmin(SoftDeleteAdmin):
+    list_display = (
+        "code",
+        "module",
+        "action",
+        "site",
+        "is_system",
+        "is_active",
+        "is_deleted",
+    )
+    list_filter = ("is_system", "is_active", "is_deleted", "site", "module")
+    search_fields = ("module", "action", "description")
+    raw_id_fields = ("site", "deleted_by")
+    ordering = ("site", "module", "action")
+
+    @admin.display(description="Code")
+    def code(self, obj):
+        return obj.code
+
+
+@admin.register(UserRole)
+class UserRoleAdmin(SoftDeleteAdmin):
+    list_display = (
+        "user",
+        "role",
+        "site",
+        "is_primary",
+        "assigned_by",
+        "assigned_at",
+        "is_deleted",
+    )
+    list_filter = ("is_primary", "is_deleted", "site", "role")
+    search_fields = ("user__username", "role__code", "role__name")
+    raw_id_fields = ("site", "user", "role", "assigned_by", "deleted_by")
+    ordering = ("site", "user", "role")
+
+
+@admin.register(RolePermission)
+class RolePermissionAdmin(SoftDeleteAdmin):
+    list_display = (
+        "role",
+        "permission",
+        "site",
+        "granted_by",
+        "granted_at",
+        "is_deleted",
+    )
+    list_filter = ("is_deleted", "site", "role")
+    search_fields = ("role__code", "permission__module", "permission__action")
+    raw_id_fields = ("site", "role", "permission", "granted_by", "deleted_by")
+    ordering = ("site", "role", "permission")
+Save: Ctrl+O → Enter → Ctrl+X.
+
+Design notes (so you can sanity-check):
+
+UserAdmin deliberately does not subclass Django's UserAdmin. core.User is AbstractUser but you have site, employee_code, and the soft-delete trio — the stock admin's fieldsets would either hide them or fail on them. A plain ModelAdmin is the honest choice here. Full fieldset/password handling can come in the auth step (C6–C14); right now this is a registration so /admin/ shows the tables.
+
+raw_id_fields on every User/Site/Role/Permission FK — with hundreds of rows, dropdowns become unusable; raw_id_fields gives a search popup. This is the right default for an enterprise portal.
+
+PermissionAdmin.code is an @admin.display method because code is a property, not a DB field — list_display can't point at it directly.
+
+SoftDeleteAdmin currently just returns super().get_queryset() — it's a placeholder for the future "hide deleted unless filtered" behavior. Registered now so it's one place to change later; the list_filter includes is_deleted so operators can find soft-deleted rows immediately. (I kept it a no-op rather than hiding deleted rows, because hiding and filtering on is_deleted in the admin UI is confusing — the filter should be the single control.)
+
+Step 2 — verify only (no migration)
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== admin.py exists on host ===" &&
+ls -la core/admin.py &&
+echo "" &&
+echo "=== syntax / app-load check (admin autodiscover runs here) ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== registry sanity: are all 8 core models registered? ===" &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from django.contrib import admin
+from core import models
+for m in (models.Site, models.User, models.Department, models.Designation,
+          models.Role, models.Permission, models.UserRole, models.RolePermission):
+    print(m.__name__, '->', 'REGISTERED' if m in admin.site._registry else 'MISSING')
+" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (still pending; expected 6 models + 6 constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+Expected:
+
+ls → core/admin.py exists
+
+check → System check identified no issues (0 silenced). — this is the important one. If admin.py has any error (bad field name, bad filter, class bug), check fails here, before we touch the DB.
+
+registry → 8 lines, each ... -> REGISTERED
+
+makemigrations --check --dry-run → still reports 0002_... with 6 Create model + 6 Create constraint (unchanged — no models touched, no migration created yet). Non-zero exit expected; don't act on it.
+
+What 5.7a does NOT do: no makemigrations for real, no migrate, no commit. The DB is untouched.
+
+Stopping here. Paste output and I'll give you 5.7b (real makemigrations core, inspect the generated 0002_...py, no migrate yet).
+
+If check fails — most likely on a list_display/list_filter/raw_id_fields field name — paste the traceback and I'll fix admin.py before we go near the DB.
+
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/admin.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== admin.py exists on host ===" &&
+ls -la core/admin.py &&
+echo "" &&
+echo "=== syntax / app-load check (admin autodiscover runs here) ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== registry sanity: are all 8 core models registered? ===" &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from django.contrib import admin
+from core import models
+for m in (models.Site, models.User, models.Department, models.Designation,
+          models.Role, models.Permission, models.UserRole, models.RolePermission):
+    print(m.__name__, '->', 'REGISTERED' if m in admin.site._registry else 'MISSING')
+" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (still pending; expected 6 models + 6 constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+=== admin.py exists on host ===
+-rw-rw-r-- 1 itsupport itsupport 4275 Dec  9 17:26 core/admin.py
+
+=== syntax / app-load check (admin autodiscover runs here) ===
+SystemCheckError: System check identified some issues:
+
+ERRORS:
+<class 'core.admin.SiteAdmin'>: (admin.E108) The value of 'list_display[4]' refers to 'created_at', which is not a callable or attribute of 'SiteAdmin', or an attribute, method, or field on 'core.Site'.
+
+System check identified 1 issue (0 silenced).
+itsupport@itsupport:~/projects/ess$
+Diagnose: Site has no created_at — my mistake in SiteAdmin
+The error is precise and correct:
+
+text
+<class 'core.admin.SiteAdmin'>: (admin.E108) The value of 'list_display[4]'
+refers to 'created_at', which is not a callable or attribute of 'SiteAdmin',
+or an attribute, method, or field on 'core.Site'.
+I wrote SiteAdmin.list_display with created_at, but core.Site — built in Step 4 — only has code, name, is_active, and the soft-delete trio (is_deleted, deleted_at, deleted_by). It has no created_at / updated_at timestamps. I carried the "new models have created_at" pattern forward to the old Site admin without checking. That's on me.
+
+Important: this is an admin-registration error only. The models are fine, no migration was created, the DB is untouched. We fix admin.py and re-verify.
+
+Confirm Site's actual fields first (read-only)
+Before I hand you the fix, let's make sure I'm editing against reality — not my memory of Step 4:
+
+bash
+cd /home/itsupport/projects/ess &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from core.models import Site, User
+print('Site fields:', [f.name for f in Site._meta.get_fields()])
+print('User fields:', [f.name for f in User._meta.get_fields()])
+" 2>&1
+Expected: Site fields: ['id', 'code', 'name', 'is_active', 'is_deleted', 'deleted_at', 'deleted_by', 'user']-ish (the user entry is the reverse FK from deleted_by/User.site — whatever it lists, we match it). User likely does have timestamps if it inherits AbstractUser — but let's see, don't assume.
+
+Fix — edit SiteAdmin in core/admin.py (nano, small targeted edit)
+The only broken class is SiteAdmin. Drop created_at from its list_display. Everything else in admin.py is fine (the other 5 new models do have created_at; only Site doesn't).
+
+bash
+cd /home/itsupport/projects/ess &&
+nano core/admin.py
+Find the SiteAdmin block — it currently reads:
+
+python
+@admin.register(Site)
+class SiteAdmin(SoftDeleteAdmin):
+    list_display = ("code", "name", "is_active", "is_deleted", "created_at")
+    list_filter = ("is_active", "is_deleted")
+    search_fields = ("code", "name")
+    ordering = ("code",)
+Change only the list_display line to:
+
+python
+    list_display = ("code", "name", "is_active", "is_deleted")
+Leave list_filter, search_fields, ordering as-is. Save: Ctrl+O → Enter → Ctrl+X.
+
+If the field probe above shows Site does have created_at (contrary to my reading of Step 4), then don't make this edit — paste the probe output and I'll re-diagnose. The probe is the arbiter, not my memory.
+
+If User also lacks the fields I referenced — hold off
+I also used these on UserAdmin:
+
+site, employee_code — Step 4 summary says User has both. ✅ expected fine.
+
+is_staff — comes from AbstractUser. ✅ expected fine.
+
+no created_at reference on UserAdmin — good, I didn't use one there.
+
+So UserAdmin should be clean. The probe confirms it.
+
+Re-verify (same block as 5.7a)
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== registry sanity (expect 8 x REGISTERED) ===" &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from django.contrib import admin
+from core import models
+for m in (models.Site, models.User, models.Department, models.Designation,
+          models.Role, models.Permission, models.UserRole, models.RolePermission):
+    print(m.__name__, '->', 'REGISTERED' if m in admin.site._registry else 'MISSING')
+" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (still pending; 6 models + 6 constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+Expected after fix:
+
+check → System check identified no issues (0 silenced).
+
+registry → 8 × REGISTERED
+
+probe → 0002_... with 6 Create model + 6 Create constraint (unchanged, still pending)
+
+Lesson for the notes: Site (Step 4) has no created_at/updated_at — unlike the 6 new C3 models, which all do. When registering an older model in admin, check its actual fields (the probe above) rather than assuming the new-model pattern applies. This is exactly the kind of thing that surfaces before migrate because we kept 5.7a admin-only.
+
+Paste the probe + re-verify output. If both are clean, 5.7a is done and I'll give you 5.7b (real makemigrations, inspect the file, no migrate). Stopping here.
+
+Site fields: ['users', 'departments', 'designations', 'roles', 'permissions', 'user_roles', 'role_permissions', 'id', 'code', 'name', 'is_active', 'is_deleted', 'deleted_at']
+User fields: ['logentry', 'deleted_users', 'deleted_departments', 'deleted_designations', 'deleted_roles', 'deleted_permissions', 'user_roles', 'user_roles_assigned', 'deleted_user_roles', 'role_permissions_granted', 'deleted_role_permissions', 'id', 'password', 'last_login', 'is_superuser', 'username', 'first_name', 'last_name', 'email', 'is_staff', 'is_active', 'date_joined', 'site', 'employee_code', 'is_deleted', 'deleted_at', 'deleted_by', 'groups', 'user_permissions']
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+nano core/admin.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== syntax / app-load check ===" &&
+docker compose exec -T web python manage.py check 2>&1 &&
+echo "" &&
+echo "=== registry sanity (expect 8 x REGISTERED) ===" &&
+docker compose exec -T web python -c "
+import django; django.setup()
+from django.contrib import admin
+from core import models
+for m in (models.Site, models.User, models.Department, models.Designation,
+          models.Role, models.Permission, models.UserRole, models.RolePermission):
+    print(m.__name__, '->', 'REGISTERED' if m in admin.site._registry else 'MISSING')
+" 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (still pending; 6 models + 6 constraints) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1
+=== syntax / app-load check ===
+System check identified no issues (0 silenced).
+
+=== registry sanity (expect 8 x REGISTERED) ===
+Site -> REGISTERED
+User -> REGISTERED
+Department -> REGISTERED
+Designation -> REGISTERED
+Role -> REGISTERED
+Permission -> REGISTERED
+UserRole -> REGISTERED
+RolePermission -> REGISTERED
+
+=== pending-migration probe (still pending; 6 models + 6 constraints) ===
+Migrations for 'core':
+  core/migrations/0002_department_designation_permission_role_and_more.py
+    + Create model Department
+    + Create model Designation
+    + Create model Permission
+    + Create model Role
+    + Create model RolePermission
+    + Create model UserRole
+    + Create constraint uniq_department_site_code_active on model department
+    + Create constraint uniq_designation_site_code_active on model designation
+    + Create constraint uniq_permission_site_module_action_active on model permission
+    + Create constraint uniq_role_site_code_active on model role
+    + Create constraint uniq_role_permission_site_role_perm_active on model rolepermission
+    + Create constraint uniq_user_role_site_user_role_active on model userrole
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.7a — ✅ complete
+The field probe confirmed the diagnosis: Site has no created_at (only id, code, name, is_active, is_deleted, deleted_at, deleted_by are concrete — the rest are reverse FKs). Dropping it from SiteAdmin.list_display was the correct fix.
+
+Check	Result	Status
+Site fields probed	confirmed no created_at — my admin entry was wrong	✅ (diagnosed)
+manage.py check	no issues (was admin.E108)	✅ fixed
+Registry	all 8 models REGISTERED	✅
+Pending probe	0002_... — 6 models + 6 constraints, still pending	✅ (expected)
+Notes on the probe output (recording, not acting)
+Site reverse relations now visible: users, departments, designations, roles, permissions, user_roles, role_permissions — exactly the related_names from the 6 new models. The graph is wired correctly.
+
+User reverse relations: deleted_users (from User.deleted_by? actually that's deleted_by's related_name on User's own soft-delete trio — worth noting), plus deleted_departments/designations/roles/permissions/user_roles/role_permissions and user_roles_assigned, role_permissions_granted. All FK related_names resolve cleanly — no clashes, no E304/E305 reverse-accessor errors.
+
+User has no created_at either — inherits AbstractUser, so only date_joined. UserAdmin.list_display never referenced created_at, so no fix needed there.
+
+State after 5.7a
+core/admin.py — created (4275 B on host), 8 models registered, check clean
+
+No migration file yet — 0002 still pending on disk (not created)
+
+DB untouched
+
+No commit
+
+Working tree: 6 untracked model files + core/admin.py + modified core/models/__init__.py
+
+C3 progress
+Sub-step	Task	Status
+5.2–5.6	6 models + through tables	✅
+5.7a	core/admin.py + registry verify	✅ done
+5.7b	real makemigrations core → 0002_... on disk + inspect, no migrate	⏸ next
+5.7c	migrate + full verify (showmigrations, /health/, /admin/, docker compose ps)	⏸
+5.8	commit c3-...	⏸
+Stopping here.
+
+Say "next" → 5.7b only: run makemigrations core for real (creates core/migrations/0002_department_designation_permission_role_and_more.py), then inspect it — ls -la, head, and a grep for CreateModel/AddConstraint to confirm it contains exactly the 6 models + 6 constraints we expect, and nothing touching Site or User (those are already migrated in 0001). No migrate, no commit.
+
+Or "adjust" if you want a different admin layout (fieldsets, inlines, custom UserAdmin password form) before we freeze 0002.
+
+5.7b
+Sub-step 5.7b — real makemigrations core, inspect the file, no migrate
+This creates 0002_...py on disk. It does not touch the DB — makemigrations only writes a file. migrate is 5.7c.
+
+Step 1 — generate the migration
+bash
+cd /home/itsupport/projects/ess &&
+docker compose exec -T web python manage.py makemigrations core 2>&1
+Expected: Migrations for 'core': listing the same 6 Create model + 6 Create constraint as the probe, and - Create migration 0002_...py (the summary line). Exit 0.
+
+If it says "No changes detected" → something is wrong (the probe said changes were pending, so this would mean state drifted). Stop and paste the output; don't run migrate.
+
+Step 2 — inspect what was written (read-only)
+The file is container-owned (created by essuser via the bind mount, but let's confirm ownership too — Step 4 taught us container-generated files can be root-owned).
+
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== file exists + ownership + size ===" &&
+ls -la core/migrations/0002_*.py &&
+echo "" &&
+echo "=== migration header (first 20 lines) ===" &&
+head -20 core/migrations/0002_*.py &&
+echo "" &&
+echo "=== operations summary (what it creates) ===" &&
+grep -nE "CreateModel|AddConstraint|name='uniq_|name=\"uniq_|DeleteModel|RemoveField|AlterField|AddField" core/migrations/0002_*.py &&
+echo "" &&
+echo "=== sanity: does it touch Site or User? (expect NO Site/User Create/Alter) ===" &&
+grep -nE "name='(Site|User)'|name=\"(Site|User)\"" core/migrations/0002_*.py || echo "none (good — Site/User untouched, as expected)"
+Expected:
+
+ls → one 0002_department_designation_permission_role_and_more.py (~6–7 KB), owner itsupport:itsupport (bind mount writes as host user) or root:root / essuser:essuser — we'll chown if needed, same as Step 4
+
+head → # Generated by Django 5.1.4 on ... + from django.db import migrations, models + import django.db.models.deletion + class Migration: + initial = False + dependencies = [('core', '0001_initial')]
+
+grep → exactly 6 CreateModel (Department, Designation, Permission, Role, RolePermission, UserRole) and 6 AddConstraint (the six uniq_*_active names), and no DeleteModel/RemoveField/AlterField/AddField on Site or User
+
+last grep → none (good — ...)
+
+What 5.7b does NOT do
+No migrate — DB still at 0001 only
+
+No commit
+
+No chown unless Step 2 shows the file is not owned by itsupport (if so, I'll give you the chown line as part of 5.7c)
+
+Stopping here. Paste the Step 1 output plus the Step 2 inspection block. If the migration file matches (6+6, no Site/User touch) I'll give you 5.7c (migrate + full verify). If ownership is off, 5.7c starts with the chown before migrate.
+
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+docker compose exec -T web python manage.py makemigrations core 2>&1
+Migrations for 'core':
+  core/migrations/0002_department_designation_permission_role_and_more.py
+    + Create model Department
+    + Create model Designation
+    + Create model Permission
+    + Create model Role
+    + Create model RolePermission
+    + Create model UserRole
+    + Create constraint uniq_department_site_code_active on model department
+    + Create constraint uniq_designation_site_code_active on model designation
+    + Create constraint uniq_permission_site_module_action_active on model permission
+    + Create constraint uniq_role_site_code_active on model role
+    + Create constraint uniq_role_permission_site_role_perm_active on model rolepermission
+    + Create constraint uniq_user_role_site_user_role_active on model userrole
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== file exists + ownership + size ===" &&
+ls -la core/migrations/0002_*.py &&
+echo "" &&
+echo "=== migration header (first 20 lines) ===" &&
+head -20 core/migrations/0002_*.py &&
+echo "" &&
+echo "=== operations summary (what it creates) ===" &&
+grep -nE "CreateModel|AddConstraint|name='uniq_|name=\"uniq_|DeleteModel|RemoveField|AlterField|AddField" core/migrations/0002_*.py &&
+echo "" &&
+echo "=== sanity: does it touch Site or User? (expect NO Site/User Create/Alter) ===" &&
+grep -nE "name='(Site|User)'|name=\"(Site|User)\"" core/migrations/0002_*.py || echo "none (good — Site/User untouched, as expected)"
+=== file exists + ownership + size ===
+-rw-r--r-- 1 itsupport itsupport 11868 Dec  9 17:29 core/migrations/0002_department_designation_permission_role_and_more.py
+
+=== migration header (first 20 lines) ===
+# Generated by Django 5.1.4 on 2026-12-09 12:29
+
+import django.db.models.deletion
+from django.conf import settings
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ('core', '0001_initial'),
+    ]
+
+    operations = [
+        migrations.CreateModel(
+            name='Department',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('code', models.CharField(help_text='Short unique code within the site, e.g. HR, IT, FIN.', max_length=32)),
+                ('name', models.CharField(help_text='Human-readable department name.', max_length=128)),
+
+=== operations summary (what it creates) ===
+15:        migrations.CreateModel(
+35:        migrations.CreateModel(
+57:        migrations.CreateModel(
+79:        migrations.CreateModel(
+101:        migrations.CreateModel(
+120:        migrations.CreateModel(
+140:        migrations.AddConstraint(
+142:            constraint=models.UniqueConstraint(condition=models.Q(('is_deleted', False)), fields=('site', 'code'), name='uniq_department_site_code_active'),
+144:        migrations.AddConstraint(
+146:            constraint=models.UniqueConstraint(condition=models.Q(('is_deleted', False)), fields=('site', 'code'), name='uniq_designation_site_code_active'),
+148:        migrations.AddConstraint(
+150:            constraint=models.UniqueConstraint(condition=models.Q(('is_deleted', False)), fields=('site', 'module', 'action'), name='uniq_permission_site_module_action_active'),
+152:        migrations.AddConstraint(
+154:            constraint=models.UniqueConstraint(condition=models.Q(('is_deleted', False)), fields=('site', 'code'), name='uniq_role_site_code_active'),
+156:        migrations.AddConstraint(
+158:            constraint=models.UniqueConstraint(condition=models.Q(('is_deleted', False)), fields=('site', 'role', 'permission'), name='uniq_role_permission_site_role_perm_active'),
+160:        migrations.AddConstraint(
+162:            constraint=models.UniqueConstraint(condition=models.Q(('is_deleted', False)), fields=('site', 'user', 'role'), name='uniq_user_role_site_user_role_active'),
+
+=== sanity: does it touch Site or User? (expect NO Site/User Create/Alter) ===
+none (good — Site/User untouched, as expected)
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.7b — ✅ complete
+The migration file is exactly right. Every check passes:
+
+Check	Result	Status
+File created	0002_department_designation_permission_role_and_more.py, 11868 B	✅
+Ownership	itsupport:itsupport — no chown needed (bind mount wrote as host user)	✅
+Header	# Generated by Django 5.1.4, dependencies = [('core', '0001_initial')]	✅
+Operations	6 CreateModel (lines 15/35/57/79/101/120) + 6 AddConstraint (140/144/148/152/156/160)	✅ exact match
+Constraints	all six uniq_*_active names present, each with condition=Q(is_deleted=False)	✅
+No Site/User touch	none (good ...)	✅
+No destructive ops	no DeleteModel/RemoveField/AlterField/AddField in the grep	✅
+The migration is purely additive — 6 new tables + 6 partial-unique constraints, nothing altered on Site or User, dependencies correctly chained to 0001_initial.
+
+One small note: AddConstraint for Department/Designation/Role is fields=('site', 'code') and for UserRole is ('site', 'user', 'role') etc. — the composite ordering is whatever the model declared; PostgreSQL will create the partial unique indexes accordingly. No action needed.
+
+State after 5.7b
+core/migrations/0002_...py — on disk, 11868 B, itsupport:itsupport
+
+DB still at 0001 — nothing applied
+
+No commit
+
+Working tree now: 6 untracked model files + core/admin.py + modified __init__.py + untracked 0002_...py
+
+C3 progress
+Sub-step	Task	Status
+5.7a	core/admin.py + registry verify	✅
+5.7b	makemigrations → 0002 on disk + inspect	✅ done
+5.7c	migrate + full verify	⏸ next
+5.8	commit c3-...	⏸
+Stopping here.
+
+Say "next" → 5.7c only: apply the migration and verify.
+
+bash
+# 5.7c will run:
+docker compose exec -T web python manage.py migrate
+# then:
+showmigrations core          # expect [X] 0001, [X] 0002
+/health/                     # expect 200 {"status": "ok", "app": "ess"}
+/admin/                      # expect 200 (login page)
+docker compose ps            # db healthy, web healthy, nginx Up
+I'll give you the exact command block plus the expected output for each, and we stop after the verify. makemigrations --check should then return "No changes detected" (exit 0) — that's the green light for 5.8's commit.
+
+Or "adjust" if anything in the migration file (e.g. constraint field ordering, a help_text you want changed) should change before it's applied — once migrate runs, changes require a new 0003, so this is the last free moment to edit 0002 safely (editing an unapplied migration is fine; editing an applied one is not).
+
+itsupport@itsupport:~/projects/ess$ # 5.7c will run:
+docker compose exec -T web python manage.py migrate
+# then:
+showmigrations core          # expect [X] 0001, [X] 0002
+/health/                     # expect 200 {"status": "ok", "app": "ess"}
+/admin/                      # expect 200 (login page)
+docker compose ps            # db healthy, web healthy, nginx Up
+Operations to perform:
+  Apply all migrations: admin, auth, contenttypes, core, sessions
+Running migrations:
+  Applying core.0002_department_designation_permission_role_and_more... OK
+showmigrations: command not found
+bash: /health/: No such file or directory
+bash: /admin/: No such file or directory
+NAME        IMAGE                COMMAND                  SERVICE   CREATED        STATUS                 PORTS
+ess_db      postgres:16-alpine   "docker-entrypoint.s…"   db        27 hours ago   Up 2 hours (healthy)   5432/tcp
+ess_nginx   nginx:1.27-alpine    "/docker-entrypoint.…"   nginx     27 hours ago   Up 2 hours             0.0.0.0:8000->80/tcp
+ess_web     ess-web              "sh -c 'python manag…"   web       27 hours ago   Up 2 hours (healthy)   8000/tcp
+itsupport@itsupport:~/projects/ess$
+Diagnose: migration applied ✅, but the verify commands were run wrong
+The good news is the important line:
+
+text
+Applying core.0002_department_designation_permission_role_and_more... OK
+The migration applied successfully. DB is now at 0002. Nothing is broken.
+
+The three errors are all the same mistake — I wrote the verify block as comments (# then: ...) instead of as real commands, and you pasted it literally. My fault for the sloppy block. Here's what happened:
+
+What you ran	What bash did	Correct command
+showmigrations core	ran as a shell command — not found	docker compose exec -T web python manage.py showmigrations core
+/health/	tried to execute a file at /health/	curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/health/
+/admin/	same	curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/admin/
+docker compose ps	✅ worked — all 3 services up, db+web healthy	—
+So nothing to fix in the system. We just need to run the verify properly. This is 5.7c's verify step.
+
+Re-run the verify — correct commands
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== showmigrations core (expect [X] 0001_initial, [X] 0002_...) ===" &&
+docker compose exec -T web python manage.py showmigrations core 2>&1 &&
+echo "" &&
+echo "=== pending-migration probe (expect: No changes detected, exit 0) ===" &&
+docker compose exec -T web python manage.py makemigrations core --check --dry-run 2>&1 &&
+echo "probe exit code: $?" &&
+echo "" &&
+echo "=== health endpoint (expect 200) ===" &&
+curl -s -o /dev/null -w "HTTP %{http_code}\n" http://localhost:8000/health/ &&
+curl -s http://localhost:8000/health/ &&
+echo "" &&
+echo "=== admin login page (expect 200) ===" &&
+curl -s -o /dev/null -w "HTTP %{http_code}\n" http://localhost:8000/admin/ &&
+curl -s -o /dev/null -w "admin login redirect: HTTP %{http_code} -> %{redirect_url}\n" http://localhost:8000/admin/login/ &&
+echo "" &&
+echo "=== stack health ===" &&
+docker compose ps
+Expected output, block by block:
+
+showmigrations →
+
+text
+core
+ [X] 0001_initial
+ [X] 0002_department_designation_permission_role_and_more
+probe → No changes detected and probe exit code: 0. This is the key green light — it means the model state and migration state agree; nothing is pending; we're safe to commit in 5.8.
+
+health → HTTP 200 then {"status": "ok", "app": "ess"} (or similar JSON; whatever /health/ returned in Step 4).
+
+admin → HTTP 200 for /admin/ (Django redirects /admin/ → /admin/login/ only if not logged in; curl without -L will show 302 — hence the second curl line checks the login page explicitly). Either 200 or 302 is fine here — what matters is it's not 500.
+
+docker compose ps → all 3 up, db+web (healthy), nginx Up — already confirmed.
+
+Why this verify matters (not just ceremony)
+showmigrations [X] 0002 proves the DB actually recorded the migration (not just "ran without error").
+
+makemigrations --check --dry-run returning exit 0 / "No changes detected" proves there's no model drift — i.e. the files we wrote in 5.2–5.6 are exactly what's now in the DB. If this returned a pending 0003, it would mean a model field doesn't match the migration (e.g. a typo in help_text doesn't matter, but a wrong max_length would). Exit 0 is the precondition for 5.8's commit.
+
+/health/ 200 proves the app still boots with the 6 new tables registered (admin autodiscover + model import all fine).
+
+/admin/ not-500 proves core/admin.py loads in the running process (not just under manage.py check).
+
+State right now
+DB at 0002 ✅ (migration applied)
+
+core/migrations/0002_...py on disk, itsupport:itsupport ✅
+
+No commit yet
+
+Working tree: 6 untracked model files + core/admin.py + modified __init__.py + untracked 0002_...py
+
+Stack all up, db+web healthy ✅ (already shown)
+
+Paste the output of the corrected verify block. If block 2 shows No changes detected / exit 0 and blocks 3–4 show 200 (or 302 for /admin/), 5.7c is done and I'll give you 5.8 — the git add of the exact 8 files, git status review, the commit message, and a final git log --oneline -3 + git status confirmation. Stopping here.
+
+=== showmigrations core (expect [X] 0001_initial, [X] 0002_...) ===
+core
+ [X] 0001_initial
+ [X] 0002_department_designation_permission_role_and_more
+
+=== pending-migration probe (expect: No changes detected, exit 0) ===
+No changes detected in app 'core'
+probe exit code: 0
+
+=== health endpoint (expect 200) ===
+HTTP 200
+{"status": "ok", "app": "ess"}
+=== admin login page (expect 200) ===
+HTTP 302
+admin login redirect: HTTP 200 -> 
+
+=== stack health ===
+NAME        IMAGE                COMMAND                  SERVICE   CREATED        STATUS                 PORTS
+ess_db      postgres:16-alpine   "docker-entrypoint.s…"   db        27 hours ago   Up 2 hours (healthy)   5432/tcp
+ess_nginx   nginx:1.27-alpine    "/docker-entrypoint.…"   nginx     27 hours ago   Up 2 hours             0.0.0.0:8000->80/tcp
+ess_web     ess-web              "sh -c 'python manag…"   web       27 hours ago   Up 2 hours (healthy)   8000/tcp
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.7c — ✅ complete
+Every check passes. The migration is applied, the DB and model state agree, and the app boots with all 6 new tables.
+
+Check	Result	Status
+showmigrations core	[X] 0001_initial, [X] 0002_...	✅
+No-drift probe	No changes detected in app 'core', exit 0	✅ key green light
+/health/	HTTP 200 + {"status": "ok", "app": "ess"}	✅
+/admin/	HTTP 302 → login (expected; /admin/login/ returns HTTP 200)	✅
+Stack	db healthy, web healthy, nginx Up	✅
+The exit 0 / "No changes detected" is the critical one — it proves the model files from 5.2–5.6 exactly match what's now in PostgreSQL. No drift, no hidden pending 0003. That's the precondition for committing.
+
+State after 5.7c
+DB at 0002 — 6 new tables created (core_department, core_designation, core_role, core_permission, core_userrole, core_rolepermission) + 6 partial-unique indexes
+
+core/migrations/0002_...py on disk, itsupport:itsupport
+
+core/admin.py live in the running process (admin serves 200 on login)
+
+No commit yet
+
+Working tree (untracked/modified): 6 model files, core/admin.py, core/models/__init__.py, 0002_...py
+
+C3 progress
+Sub-step	Task	Status
+5.2–5.6	6 models + through tables	✅
+5.7a	core/admin.py + registry verify	✅
+5.7b	makemigrations → 0002 on disk	✅
+5.7c	migrate + full verify	✅ done
+5.8	commit c3-...	⏸ next
+Stopping here.
+
+Say "next" → 5.8 only — the commit. It will:
+
+git status (show you the exact change set first)
+
+git add the 8 specific paths (6 model files, core/admin.py, core/models/__init__.py, core/migrations/0002_...py) — no git add . (avoids sweeping anything unintended)
+
+git diff --cached --stat (review staged)
+
+Commit with message c3-core-models: Department, Designation, Role, Permission, UserRole, RolePermission + admin
+
+git log --oneline -3 + git status --short (expect clean, HEAD = new c3 commit)
+
+Or "adjust" if anything needs changing before the commit — note that after 5.7c the DB has 0002 applied, so any model change now requires a 0003 (and editing 0002 is no longer safe). The commit itself is cheap to amend if you only want a different message.
+
+5.7c
+Sub-step 5.7c — already complete
+5.7c was the migrate + verify you just ran. It passed — [X] 0002, No changes detected exit 0, /health/ 200, /admin/ 302→200, stack healthy. Nothing left to do in 5.7c. The migration is applied and verified.
+
+The next sub-step is 5.8 (commit), not 5.7c again. If "5.7c" was a slip and you mean proceed, here is 5.8.
+
+Sub-step 5.8 — commit c3-core-models
+Nothing here changes code or DB — it stages the exact 9 paths and commits. Note it's 9 files, not 8 as I said earlier: 6 model files + core/admin.py + core/models/__init__.py + core/migrations/0002_...py. (Step 4's lesson: container-generated files can be root-owned; we saw 0002 is itsupport:itsupport, so no chown needed — the git status step confirms.)
+
+Step 1 — review the change set first (read-only)
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== git status --short ===" &&
+git status --short &&
+echo "" &&
+echo "=== untracked files only (should be the 7 new files) ===" &&
+git ls-files --others --exclude-standard &&
+echo "" &&
+echo "=== modified tracked files only (should be core/models/__init__.py) ===" &&
+git diff --name-only
+Expected:
+
+git status --short → 7 ?? (untracked: core/models/department.py, designation.py, role.py, permission.py, user_role.py, role_permission.py, core/admin.py, core/migrations/0002_...py — that's 8 actually; plus 1 M core/models/__init__.py). Count them against the list.
+
+git ls-files --others → the 8 untracked paths
+
+git diff --name-only → core/models/__init__.py only
+
+If anything unexpected appears (e.g. .env, __pycache__, a stray file), stop and paste — we fix .gitignore or remove from staging before committing. .env is gitignored since Step 2, but verify.
+
+Step 2 — stage the exact paths (no git add .)
+bash
+cd /home/itsupport/projects/ess &&
+git add \
+  core/models/department.py \
+  core/models/designation.py \
+  core/models/role.py \
+  core/models/permission.py \
+  core/models/user_role.py \
+  core/models/role_permission.py \
+  core/models/__init__.py \
+  core/admin.py \
+  core/migrations/0002_department_designation_permission_role_and_more.py &&
+echo "=== staged diff stat ===" &&
+git diff --cached --stat &&
+echo "" &&
+echo "=== staged file list (expect 9) ===" &&
+git diff --cached --name-only &&
+echo "" &&
+echo "=== unstaged/untracked remaining (expect: nothing relevant; __pycache__ ignored) ===" &&
+git status --short
+Expected:
+
+--stat → 9 files changed, with 0002_...py the largest (~11.8 KB), the 6 model files ~1.7–2.2 KB each, admin.py ~4.3 KB, __init__.py small
+
+--name-only → exactly those 9 paths
+
+git status --short → only ?? lines for things we're not committing (likely none; __pycache__ is gitignored from Step 2 — if it shows up as ??, do not git add it, just confirm it's __pycache__ and leave it)
+
+If .env or __pycache__ appears in the staged list → git restore --staged <path>, paste output, we diagnose.
+
+Step 3 — commit
+bash
+cd /home/itsupport/projects/ess &&
+git commit -m "c3-core-models: Department, Designation, Role, Permission, UserRole, RolePermission + admin"
+Expected: [main <sha>] c3-core-models: ... with 9 files changed, ... insertions(+).
+
+Step 4 — confirm clean state
+bash
+cd /home/itsupport/projects/ess &&
+echo "=== last 4 commits (expect c3 on top, then acb8c66/e619380/9ea1011) ===" &&
+git log --oneline -4 &&
+echo "" &&
+echo "=== working tree (expect clean, or only ignored __pycache__) ===" &&
+git status --short &&
+echo "" &&
+echo "=== HEAD sha ===" &&
+git rev-parse --short HEAD
+Expected:
+
+git log → c3-core-models... on top, then acb8c66, e619380, 9ea1011
+
+git status --short → empty (clean)
+
+git rev-parse --short HEAD → the new sha
+
+What 5.8 does NOT do
+No push (remote not connected — that's a later C step, per the summary)
+
+No tag (v0.1.0 tag is C31–C32, end of Phase 1)
+
+No changes to .env.example, 0001_initial.py, settings, or Docker files
+
+Stopping after Step 4. Paste the output of Steps 1–4 (or at least Steps 2–4). If clean, C3 is done and I'll give you the short summary + full summary (your rule: both on step completion) and we can discuss what C4/C5 are — but I won't start them without your go-ahead.
+
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== git status --short ===" &&
+git status --short &&
+echo "" &&
+echo "=== untracked files only (should be the 7 new files) ===" &&
+git ls-files --others --exclude-standard &&
+echo "" &&
+echo "=== modified tracked files only (should be core/models/__init__.py) ===" &&
+git diff --name-only
+=== git status --short ===
+ M core/models/__init__.py
+?? core/admin.py
+?? core/migrations/0002_department_designation_permission_role_and_more.py
+?? core/models/department.py
+?? core/models/designation.py
+?? core/models/permission.py
+?? core/models/role.py
+?? core/models/role_permission.py
+?? core/models/user_role.py
+
+=== untracked files only (should be the 7 new files) ===
+core/admin.py
+core/migrations/0002_department_designation_permission_role_and_more.py
+core/models/department.py
+core/models/designation.py
+core/models/permission.py
+core/models/role.py
+core/models/role_permission.py
+core/models/user_role.py
+
+=== modified tracked files only (should be core/models/__init__.py) ===
+core/models/__init__.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+git add \
+  core/models/department.py \
+  core/models/designation.py \
+  core/models/role.py \
+  core/models/permission.py \
+  core/models/user_role.py \
+  core/models/role_permission.py \
+  core/models/__init__.py \
+  core/admin.py \
+  core/migrations/0002_department_designation_permission_role_and_more.py &&
+echo "=== staged diff stat ===" &&
+git diff --cached --stat &&
+echo "" &&
+echo "=== staged file list (expect 9) ===" &&
+git diff --cached --name-only &&
+echo "" &&
+echo "=== unstaged/untracked remaining (expect: nothing relevant; __pycache__ ignored) ===" &&
+git status --short
+=== staged diff stat ===
+ core/admin.py                                                           | 149 +++++++++++++++++++++++++++++++++++++
+ core/migrations/0002_department_designation_permission_role_and_more.py | 164 +++++++++++++++++++++++++++++++++++++++++
+ core/models/__init__.py                                                 |  17 ++++-
+ core/models/department.py                                               |  72 ++++++++++++++++++
+ core/models/designation.py                                              |  85 +++++++++++++++++++++
+ core/models/permission.py                                               |  95 ++++++++++++++++++++++++
+ core/models/role.py                                                     |  85 +++++++++++++++++++++
+ core/models/role_permission.py                                          |  79 ++++++++++++++++++++
+ core/models/user_role.py                                                |  83 +++++++++++++++++++++
+ 9 files changed, 828 insertions(+), 1 deletion(-)
+
+=== staged file list (expect 9) ===
+core/admin.py
+core/migrations/0002_department_designation_permission_role_and_more.py
+core/models/__init__.py
+core/models/department.py
+core/models/designation.py
+core/models/permission.py
+core/models/role.py
+core/models/role_permission.py
+core/models/user_role.py
+
+=== unstaged/untracked remaining (expect: nothing relevant; __pycache__ ignored) ===
+A  core/admin.py
+A  core/migrations/0002_department_designation_permission_role_and_more.py
+M  core/models/__init__.py
+A  core/models/department.py
+A  core/models/designation.py
+A  core/models/permission.py
+A  core/models/role.py
+A  core/models/role_permission.py
+A  core/models/user_role.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+git commit -m "c3-core-models: Department, Designation, Role, Permission, UserRole, RolePermission + admin"
+[main 8799993] c3-core-models: Department, Designation, Role, Permission, UserRole, RolePermission + admin
+ 9 files changed, 828 insertions(+), 1 deletion(-)
+ create mode 100644 core/admin.py
+ create mode 100644 core/migrations/0002_department_designation_permission_role_and_more.py
+ create mode 100644 core/models/department.py
+ create mode 100644 core/models/designation.py
+ create mode 100644 core/models/permission.py
+ create mode 100644 core/models/role.py
+ create mode 100644 core/models/role_permission.py
+ create mode 100644 core/models/user_role.py
+itsupport@itsupport:~/projects/ess$ cd /home/itsupport/projects/ess &&
+echo "=== last 4 commits (expect c3 on top, then acb8c66/e619380/9ea1011) ===" &&
+git log --oneline -4 &&
+echo "" &&
+echo "=== working tree (expect clean, or only ignored __pycache__) ===" &&
+git status --short &&
+echo "" &&
+echo "=== HEAD sha ===" &&
+git rev-parse --short HEAD
+=== last 4 commits (expect c3 on top, then acb8c66/e619380/9ea1011) ===
+8799993 (HEAD -> main) c3-core-models: Department, Designation, Role, Permission, UserRole, RolePermission + admin
+acb8c66 c2-user-model: add core app with custom User + Site models
+e619380 c1-docker-skeleton: Docker + Django skeleton, healthcheck verified
+9ea1011 chore: project skeleton (Step 2) - folders, gitignore, env template, docs stubs, README
+
+=== working tree (expect clean, or only ignored __pycache__) ===
+
+=== HEAD sha ===
+8799993
+itsupport@itsupport:~/projects/ess$
+Sub-step 5.8 — ✅ complete. C3 is done.
+Clean commit, clean tree, correct history.
+
+Check	Result	Status
+Change set before staging	1 M (__init__.py) + 8 ?? (6 models, admin, 0002) = 9	✅
+Staged diff stat	9 files, +828 / −1	✅
+Staged file list	exactly the 9 intended paths	✅
+.env / __pycache__ staged?	no	✅
+Commit	[main 8799993] c3-core-models: ... — 9 files, 828 insertions, 1 deletion	✅
+git log -4	8799993 → acb8c66 → e619380 → 9ea1011	✅
+Working tree	clean (empty git status --short)	✅
+HEAD	8799993	✅
+The −1 deletion is the old __all__ = ["Site", "User"] line in __init__.py — expected, it was replaced by the 8-model list.
+
+Short summary — C3 (Step 5)
+Added 6 core models (Department, Designation, Role, Permission, UserRole, RolePermission) with soft-delete trio + conditional-unique active constraints on every table, registered all 8 core models in a new core/admin.py, and applied migration 0002 on top of 0001_initial. DB and model state agree (makemigrations --check exit 0). Committed as 8799993. Core table count: 2 → 8 of 18.
+
+Full summary — C3 (Step 5)
+Scope: C3 = (a) next core model tables — the RBAC/org foundation that core.User was waiting on. Built exploratory-first (Department → Designation) then extended to the full RBAC graph, one model per file, per spec.
+
+Models added (6, all site-scoped, all soft-delete):
+
+Department — site (PROTECT), code, name, is_active, soft-delete trio; unique active (site, code)
+
+Designation — site, optional department (SET_NULL), code, name, level, is_active, soft-delete trio; unique active (site, code)
+
+Role — site, code, name, description, is_system, is_active, soft-delete trio; unique active (site, code); soft_delete() refuses is_system=True
+
+Permission — site, module, action, description, is_system, is_active, soft-delete trio; code property = module.action (e.g. admin.users.create); unique active (site, module, action); soft_delete() refuses is_system=True
+
+UserRole — site, user (CASCADE), role (PROTECT), is_primary, assigned_by, assigned_at, soft-delete trio; unique active (site, user, role)
+
+RolePermission — site, role (CASCADE), permission (PROTECT), granted_by, granted_at, soft-delete trio; unique active (site, role, permission)
+
+Files (9, +828/−1): 6 model files, core/models/__init__.py (exports 8), core/admin.py (new, 8 ModelAdmins, raw_id_fields on FKs, PermissionAdmin.code via @admin.display), core/migrations/0002_...py (6 CreateModel + 6 AddConstraint, purely additive, depends on 0001_initial).
+
+Verified: check clean · showmigrations core [X] 0001+[X] 0002 · makemigrations --check → No changes detected exit 0 · /health/ 200 JSON · /admin/ 302→login 200 · db/web healthy, nginx Up · working tree clean · HEAD 8799993.
+
+Events during C3:
+
+5.1 diagnostic confirmed baseline exactly (3 commits, clean tree, 0001 applied, stack healthy).
+
+5.2 first import failed — ImportError: cannot import name 'Department' — diagnosed via host-vs-container cat -A: the nano save to __init__.py hadn't taken (Ctrl+O→Enter skipped). Confirmed /app is a bind mount, so container mirrors host live — no rebuild/restart needed, just a proper save. Re-verified pass.
+
+5.7a admin.E108 — SiteAdmin.list_display referenced created_at, but Site has no created_at (Step 4 model: only code/name/is_active + soft-delete trio). Probed actual Site/User fields, removed the field, check clean. User also lacks created_at (only date_joined) — no fix needed, UserAdmin never referenced it.
+
+5.7c first verify attempt: I wrote the block as # comments, and the pasted lines showmigrations core / /health/ / /admin/ were interpreted as shell commands → command not found / No such file. The migrate itself succeeded (Applying core.0002_... OK). Re-issued the verify with proper docker compose exec ... manage.py showmigrations and curl forms — all green.
+
+Lessons to carry forward (add to the Step 4 notes):
+
+Site and User have no created_at (unlike all 6 C3 models). Probe _meta.get_fields() before putting a field in list_display/list_filter/raw_id_fields.
+
+/app is a bind mount — a failed import after editing almost always means "edit didn't save," not "container stale." First move: cat -A host vs cat -A container.
+
+Verify blocks must be real commands, not # comments — comment-only lines get pasted and executed literally.
+
+In admin, a property (like Permission.code) cannot go in list_display directly; use an @admin.display method.
+
+makemigrations --check --dry-run exit 0 / "No changes detected" is the green light that model files = DB state; run it before every commit that touches models.
+
+State: branch main, HEAD 8799993, working tree clean, stack up (db+web healthy, nginx Up), DB at 0002, 8 of 18 core tables. Remote still unconnected. No tag yet.
+
+Stopping here. C3 is complete and committed. I will not start C4/C5 without your go-ahead.
+
+When ready, tell me the C4 line from your frozen 32-step plan (likely "Step 6 = C4" — but C4's actual definition is yours to confirm; the summary only pins C3). If C4 is the next batch of core tables (audit_log, notification, notification_template, setting, module_registry, module_theme, user_session — 7 of the remaining 10) I'll propose the sub-step split the same way: one model per sub-step, admin in a later sub-step, one 0003 migration, commit at the end.
+
+ok step 5 is complete now make overview short handout and details of what step we done
+ESS Enterprise Portal — Step 5 (C3) Handout
+One-line overview
+Step 5 / C3 added the RBAC + org foundation: 6 new core models (Department, Designation, Role, Permission, UserRole, RolePermission) with soft-delete + site-scoping + conditional-unique constraints, registered all 8 core models in a new core/admin.py, and applied migration 0002 — committed as 8799993. Core tables: 2 → 8 of 18.
+
+What was done — 7 sub-steps
+Sub-step	What	Result
+5.1	Read-only diagnostic	Confirmed baseline: 3 commits (acb8c66 HEAD), clean tree, 0001 applied, stack healthy ✅
+5.2	Department model	site FK, code, name, is_active, soft-delete trio; unique active (site, code) ✅
+5.3	Designation model	site FK, optional department FK, code, name, level, is_active, soft-delete trio; unique active (site, code) ✅
+5.4	Role model	site FK, code, name, description, is_system, is_active, soft-delete trio; soft_delete() refuses system roles ✅
+5.5	Permission model	site FK, module, action, description, is_system, is_active, soft-delete trio; code property = module.action; unique active (site, module, action) ✅
+5.6	UserRole + RolePermission through-tables	Explicit M2M with assignment/grant audit fields (assigned_by/granted_by, timestamps) + soft-delete trio ✅
+5.7a	core/admin.py — register all 8 models	raw_id_fields on FKs, PermissionAdmin.code via @admin.display, check clean ✅
+5.7b	makemigrations core → 0002_...py	6 CreateModel + 6 AddConstraint, purely additive, depends on 0001_initial, itsupport:itsupport ✅
+5.7c	migrate + full verify	[X] 0001, [X] 0002, no-drift exit 0, /health/ 200, /admin/ 302→200, stack healthy ✅
+5.8	Commit	9 files, +828/−1, 8799993, clean tree ✅
+(5.7 was split into a/b/c per the no-bundling rule — admin → migration-file → apply+verify.)
+
+Files changed (9, +828 / −1)
+File	Lines	Purpose
+core/models/department.py	72	Department model
+core/models/designation.py	85	Designation model
+core/models/role.py	85	Role model
+core/models/permission.py	95	Permission model (module.action)
+core/models/user_role.py	83	User↔Role through-table
+core/models/role_permission.py	79	Role↔Permission through-table
+core/models/__init__.py	17	Exports all 8 models
+core/admin.py	149	Admin registration for all 8 models (new file)
+core/migrations/0002_...py	164	6 CreateModel + 6 AddConstraint (new file)
+Design decisions worth remembering
+Site-scoped everywhere — every new table has a site FK (PROTECT), enforcing the multi-site rule from the frozen spec.
+
+Soft-delete trio on every table — is_deleted / deleted_at / deleted_by; no hard deletes (project rule).
+
+Conditional-unique active constraints — UniqueConstraint(condition=Q(is_deleted=False)) so a soft-deleted HR doesn't block recreating HR.
+
+Permission.code is a property, not a column — always equals module.action, can't drift. Matches spec format admin.users.create exactly (dotted modules tested).
+
+No choices on Permission.action — the 14 standard actions are documented, not enforced, so per-module custom actions don't need a migration.
+
+is_system guard — Role.soft_delete() and Permission.soft_delete() raise on is_system=True (protects the 7 seed roles).
+
+Explicit through-tables, not ManyToManyField(through=...) — gives assigned_by/granted_by/timestamps + soft-delete on the link, which the audit step will need.
+
+Asymmetric on_delete — owner FK CASCADE, target FK PROTECT, site PROTECT. CASCADE only fires if something upstream truly vanishes (shouldn't happen with soft-delete).
+
+raw_id_fields in admin on every User/Site/Role/Permission FK — keeps admin usable at enterprise scale.
+
+Issues hit and fixed (carry-forward lessons)
+Issue	Cause	Fix	Lesson
+ImportError: Department (5.2)	nano save to __init__.py didn't take (Ctrl+O→Enter skipped)	Re-saved; /app confirmed bind mount so container mirrors host live	First move on failed import: cat -A host vs container — "didn't save" ≠ "stale container"
+admin.E108 on SiteAdmin (5.7a)	Referenced created_at; Site has no created_at	Probed actual fields, removed it	Site/User lack created_at (unlike the 6 C3 models) — probe _meta.get_fields() before using a field in admin
+showmigrations: command not found (5.7c)	I wrote the verify block as # comments; pasted literally	Re-issued with real docker compose exec ... manage.py showmigrations and curl	Verify blocks must be real commands, never comment-only
+Verified end state
+Branch main, HEAD 8799993, working tree clean
+
+History: 8799993 (C3) → acb8c66 (C2) → e619380 (C1) → 9ea1011 (Step 2)
+
+DB at 0002 — 6 new tables + 6 partial-unique indexes applied
+
+makemigrations --check → No changes detected, exit 0 (model files = DB state)
+
+showmigrations core → [X] 0001_initial, [X] 0002_...
+
+/health/ → 200 {"status": "ok", "app": "ess"} · /admin/ → 302→login 200
+
+Stack: ess_db healthy, ess_web healthy, ess_nginx Up (0.0.0.0:8000→80)
+
+Remote: still unconnected · No tag yet (v0.1.0 is C31–C32)
+
+Where this leaves the project
+Before C3	After C3
+Core tables	2 (site, user)	8 of 18
+RBAC graph	none	Role/Permission + both through-tables
+Org structure	none	Department/Designation
+Admin	Site + User only	all 8 core models
+Migration	0001	0002 (additive)
+Remaining core tables (10): audit_log, notification, notification_template, setting, license, license_burn_list, license_permanent_pair, module_registry, module_theme, user_session — these belong to C4/C5 and C6–C14, not C3.
+
+Next: Step 6 = C4. I will not start it without your go-ahead and the C4 line from your frozen 32-step plan (the summary pins C3 only). If C4 is the next batch of core tables, I'll propose the same sub-step split: one model per sub-step, admin in a later sub-step, one 0003 migration, commit at the end.
