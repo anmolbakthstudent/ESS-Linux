@@ -316,6 +316,7 @@ Paste this entire message as the first message.
 
 Add one line at the end:
 
+
 Above is the continuation context for the ESS Enterprise Portal project. We are at Step 6 (C5 close / next C-step). Steps 1–6 are complete (9ea1011 + e619380 + acb8c66 + 8799993 + 1de5029 + fefaf03 + 4786115 + 7acdf24 + 0f97555 + 756311f + 25d5a7c). Please confirm the next C-line (C5 continuation or C6), then proceed with sub-step 6.1 only — the first diagnostic. One sub-step at a time, wait for my confirmation before moving on.
 
 END OF CONTINUATION6.md
