@@ -1,0 +1,418 @@
+ESS Enterprise Portal — Detailed Summary (Files 1–9)
+1. Project Identity (locked across all files)
+Field	Value
+Project	ESS Enterprise Portal — "Employee Self-Service, Simplified"
+Codename	ess
+Author / sole developer	Azeem Ahmed
+License	Proprietary — © 2026 Azeem Ahmed
+Local repo	/home/itsupport/projects/ess
+Remote repo	https://github.com/anmolbakthstudent/ESS-Linux (continuation dump only — not the real repo)
+Branch	main
+Version target	v0.1.0 (Phase 1 complete)
+Spec	v3.0 FINAL — Steps 1–8 FROZEN; 32-step build plan NOT on disk (docs/*.md are 3-line stubs)
+Core philosophy: "Build the machine first. Then plug in modules one by one." The machine = core engine + Admin Portal. First module = Profile. Future modules plugged in via Admin UI — no code change.
+
+2. Environment (confirmed working)
+Item	Value
+OS	Linux Mint (Ubuntu 22.04-based)
+User	itsupport (UID 1000, in docker group)
+Project root	/home/itsupport/projects/ess
+Docker / Compose	29.9.2 / v5.6.1
+Python (host)	3.12.3
+Git	2.43.0, branch main
+Stack	Django 5.1.4 · DRF 3.15.2 · PostgreSQL 16 (Docker) · Bootstrap 5 + HTMX + Alpine.js · nginx 1.27 · gunicorn 23
+Editor	VSCode (nano available but banned — heredoc only)
+3. Commit History (33 commits — all done, do NOT redo)
+Listed newest first, with what each commit delivered:
+
+#	Commit	Description
+33	93c62cf	c6-forms-engine: schema validator + HTML renderer for FormDefinition
+32	425644f	c6-backup-record: BackupRecord model + migration + admin
+31	dfadc7e	c6-workflow-definition: WorkflowDefinition model + migration + admin
+30	158f0d5	c6-form-definition: FormDefinition model + migration + admin
+29	95c4cfe	c6-i18n-runtime: per-user language preference + locale-switch view
+28	8d2eaa2	c6-sites-runtime: request.site resolution middleware
+27	d1d0387	c6-notifications-runtime: in-app notification delivery and read state
+26	27f7cca	c6-licensing-engine: license state machine, burn list, permanent pair helpers
+25	9b6c0a1	c6-theming-runtime: ModuleTheme resolution + CSS vars injection
+24	55a54b1	c6-module-registry-runtime: module enable/disable gating
+23	9a318d3	c6-rbac-enforcement: RBAC permission checks, decorator, middleware
+22	6386173	c6-audit-auth: audit wiring for login/logout/failure/lockout
+21	de23fd7	c6-login-lockout: 3-attempt lockout with 15-min window
+20	a3550ae	c6-session-lifecycle: login signals, timeout middleware, concurrent limit
+19	77b0c17	c6-auth-flow: login/logout views, urls, template, nav
+18	bfde4fe	c6-auth-package: core/auth subpackage marker
+17	5234a62	c6-auth-settings: auth/session constants
+16	a5ea051	c5-license-permanent-pair: LicensePermanentPair model + admin + migration 0012
+15	7db72c2	c5-license-burn-list: LicenseBurnList model + admin + migration 0011
+14	2eae575	c5-license: License model + admin + migration 0010
+13	ec6a1e1	c5-audit-log: AuditLog model + admin + migration 0009
+12	79c4a38	c5-user-session: UserSession model + admin + migration 0008
+11	25d5a7c	c5-notification: Notification model + admin + migration 0007
+10	756311f	c5-notification-template: NotificationTemplate model + admin + migration 0006
+9	0f97555	c5-module-theme: ModuleTheme model + admin + migration 0005
+8	7acdf24	c5-module-registry: ModuleRegistry model + admin + migration 0004
+7	4786115	c5-setting: Setting model + admin + migration 0003
+6	fefaf03	c4-static-serving: reproducible collectstatic script (host-owned staticfiles)
+5	1de5029	c4-base-templates: base.html + partials + static stubs + / route
+4	8799993	c3-core-models: Department, Designation, Role, Permission, UserRole, RolePermission + admin
+3	acb8c66	c2-user-model: add core app with custom User + Site models
+2	e619380	c1-docker-skeleton: Docker + Django skeleton, healthcheck verified
+1	9ea1011	chore: project skeleton (Step 2) - folders, gitignore, env template, docs stubs, README
+HEAD = 93c62cf, 33 commits, working tree clean, migrations core 0001–0016 all [X], no-drift exit 0.
+
+4. Steps Completed — What IS Done (detailed)
+Step 1 — README ✅
+README.md, 176 lines / 5194 bytes
+
+Covers: project identity, philosophy, Phase 1 scope, folder structure, tech stack, security, licensing, roadmap, author = Azeem Ahmed
+
+Step 2 — Project skeleton ✅ (commit 9ea1011)
+33 directories, 17 files committed, 300 insertions
+
+.gitignore (457 B, catches .env at line 19)
+
+.env.example (1103 B, 28 vars, 38 lines — FROZEN, do not edit)
+
+11 docs/ placeholder stubs — all are 3-line stubs ("Placeholder — paste frozen Step content here")
+
+README.md, 3 .gitkeep files (backups, logs, media — needed git add -f)
+
+Folder tree matches frozen spec exactly
+
+Step 3 — C1: Docker + Django skeleton ✅ (commit e619380, 11 files, +285)
+requirements.txt: Django 5.1.4, DRF 3.15.2, psycopg[binary] 3.2.3, gunicorn 23.0.0, python-dotenv 1.0.1, django-environ 0.11.2
+
+Dockerfile: python:3.12-slim, non-root essuser, healthcheck /health/ (20 s start_period)
+
+docker-compose.yml: db (postgres:16-alpine) + web (ess-web, gunicorn 8000 internal) + nginx (nginx:1.27-alpine, host 0.0.0.0:8000→80), all healthchecked
+
+config/nginx/ess.conf, config/init.py, config/settings/{base,dev,prod}.py, config/urls.py, config/wsgi.py, manage.py
+
+.env (gitignored): POSTGRES_USER=ess_user, POSTGRES_DB=ess, DJANGO_SETTINGS_MODULE=config.settings.dev
+
+Verified: manage.py check clean, admin static present, /admin/login/ 200, /health/ 200 JSON, db/web healthy, nginx Up, nginx -t ok
+
+Issues fixed: .env.example ↔ base.py key mismatch (harmonized on DJANGO_* prefix); Docker created nginx conf as a directory (bind-mount footgun); compose service-level healthcheck overrode Dockerfile (patched /health/ 20s); stray base.py.bak; sed delimiter collision
+
+Step 4 — C2: core app + custom User ✅ (commit acb8c66, 8 files, +183)
+Site model: code (unique), name, is_active, soft-delete trio (is_deleted, deleted_at), soft_delete()
+
+User model: AbstractUser + site FK (nullable), employee_code (unique nullable), soft-delete trio, soft_delete(by_user)
+
+base.py +3: "core" in INSTALLED_APPS; AUTH_USER_MODEL = "core.User"
+
+core/apps.py (CoreConfig, BigAutoField), core/init.py, core/migrations/0001_initial.py
+
+Key event: startapp core refused (core/ existed as Step 2 namespace package) → populated by hand; fresh DB required (ess_pgdata wiped) because C1's auth.User migrations existed; makemigrations in one-shot container before migrate
+
+Lesson: first base.py nano edit truncated the file; recovered from git HEAD
+
+Step 5 — C3: RBAC + org foundation ✅ (commit 8799993, 9 files, +828/−1)
+6 models, all site-scoped, all soft-delete, conditional-unique active:
+
+Model	Key fields	Constraint
+Department	site PROTECT, code, name, is_active	uniq active (site, code)
+Designation	site, optional department SET_NULL, code, name, level	uniq active (site, code)
+Role	code, name, description, is_system, is_active; soft_delete() refuses is_system	uniq active (site, code)
+Permission	module, action, description, is_system; code property = module.action	uniq active (site, module, action)
+UserRole	user CASCADE, role PROTECT, is_primary, assigned_by/at	uniq active (site, user, role)
+RolePermission	role CASCADE, permission PROTECT, granted_by/at	uniq active (site, role, permission)
+6 model files + core/models/init.py (exports 8) + core/admin.py (new, 8 ModelAdmins, raw_id_fields on FKs, PermissionAdmin.code via @admin.display) + migration 0002
+
+Issues fixed: admin.E108 (SiteAdmin list_display referenced non-existent created_at); import save didn't take (bind mount = live files); verify slip (pasted # comments as commands)
+
+Step 6 — C4: base templates + layout scaffolding ✅ (commits 1de5029 + fefaf03)
+templates/base.html (33 L) — Bootstrap 5 + HTMX + Alpine CDN; 6 blocks (html_lang, html_dir, title, extra_css, content, extra_js); 4 partial includes
+
+templates/partials/{nav,sidebar,messages,footer}.html (27 L total)
+
+static/css/ess.css + static/js/ess.js (stubs)
+
+config/urls.py 13→20 L — added render import, home() view, path("", home, name="home")
+
+scripts/collectstatic.sh (11 L, chmod +x) — host mkdir -p staticfiles + ownership guard + collectstatic --noinput
+
+Issues fixed: gunicorn doesn't hot-reload urls.py (restart web); staticfiles/ root-owned (chown -R itsupport:itsupport; durable fix via script)
+
+Step 7 — C5: Core tables batch ✅ (10 commits, migrations 0003–0012)
+All 18 core tables now complete:
+
+#	Model	Migration	FK shape	Constraint/index
+1	Setting	0003	Site PROTECT	uniq_setting_active_site_key on (site, key)
+2	ModuleRegistry	0004	Site PROTECT	uniq_module_registry_active_site_code
+3	ModuleTheme	0005	Site PROTECT, ModuleRegistry CASCADE	uniq_module_theme_active_site_module
+4	NotificationTemplate	0006	Site PROTECT	uniq_notification_template_active_site_code
+5	Notification	0007	Site PROTECT, User PROTECT, Template PROTECT nullable	index idx_notif_recipient_read
+6	UserSession	0008	Site PROTECT, User CASCADE	index idx_usersession_user_active
+7	AuditLog	0009	Site PROTECT, actor PROTECT nullable	indexes idx_auditlog_site_created, idx_auditlog_target (read-only admin, no soft_delete)
+8	License	0010	Site PROTECT	uniq_license_active_site on (site) where active; idx_license_site_state
+9	LicenseBurnList	0011	Site PROTECT, License CASCADE	uniq_license_burn_identifier; idx_license_burn_license
+10	LicensePermanentPair	0012	Site PROTECT, License CASCADE	uniq_license_perm_pair on (license) where active
+C5 lessons: model not exported in init.py = invisible to makemigrations; index names ≤ 30 chars (PostgreSQL); parent-before-child migration ordering; admin import trailing comma matters; AUTH_USER_MODEL serializes as settings.AUTH_USER_MODEL not 'core.user'
+
+Step 8 — C6 Core Engine ✅ (C6.1–C6.17, 18 commits)
+C6.1 — auth settings constants (5234a62): 8 constants in base.py — SESSION_COOKIE_AGE=900, ESS_SESSION_WARNING_SECONDS=60, ESS_SESSION_MAX_CONCURRENT=2, ESS_LOGIN_MAX_ATTEMPTS=3, LOGIN_URL="/login/", LOGIN_REDIRECT_URL="/", LOGOUT_REDIRECT_URL="/login/", ESS_LOGIN_LOCKOUT_MINUTES=15
+
+C6.2 — core/auth/ package marker (bfde4fe): init.py
+
+C6.3 — auth flow (77b0c17): EssLoginView/EssLogoutView, core/auth/urls.py (app_name="auth"), templates/auth/login.html (49 L), config/urls.py mount, auth-aware nav.html (shows username + Logout POST form when authenticated)
+
+C6.4 — session lifecycle (a3550ae): core/auth/signals.py (user_logged_in creates UserSession, enforces max 2 concurrent by ending oldest + deleting Django Session; user_logged_out ends session); core/auth/middleware.py SessionTimeoutMiddleware (sliding window, 302 to /login/?next=, skips /admin/ /health/ /static/ /media/ /login/ /logout/); MIDDLEWARE 9 entries
+
+C6.5 — 3-attempt lockout (de23fd7): User.failed_login_count + locked_until (migration 0013); EssAuthenticationForm raises "Account locked" ValidationError; form_invalid increments/locks; on_user_logged_in resets counters
+
+C6.6 — audit wiring (6386173): core/audit/{init,writer,receivers}.py; record() skips site=None; login/logout receivers; failed login + lockout audited (action="update", after={failed_login_count, locked_until}); unknown-user skipped; fixed EssLogoutView next_page
+
+C6.7 — RBAC enforcement (9a318d3): core/rbac/{init,permissions,decorators,middleware}.py; get_user_permissions + has_perm (is_deleted/is_active honored, superuser bypass, anon denied); @require_perm; RbacPermissionCacheMiddleware; MIDDLEWARE 10 entries
+
+C6.8 — module registry runtime (55a54b1): core/module_registry/{init,registry,decorators}.py; is_module_enabled (core always enabled), get_enabled_modules; @require_module → 404
+
+C6.9 — theming runtime (9b6c0a1): core/theming/{init,theme,context_processors}.py; get_theme_for_site (module→site→DEFAULT_THEME); ess_theme injects theme + theme_css; base.html <style>{{ theme_css }}</style>
+
+C6.10 — licensing engine (27f7cca): core/licensing/{init,engine}.py; get_active_license, is_license_valid, burn_identifier, seed_burn_list, record_permanent_pair, renew_permanent_pair, activate_license, expire_license, lock_license
+
+C6.11 — notifications runtime (d1d0387): core/notifications/{init,service}.py; render_template, notify, mark_read, unread_count, get_unread
+
+C6.12 — sites runtime (8d2eaa2): core/sites/{init,middleware}.py; SiteResolutionMiddleware sets request.site (session site_code → X-Ess-Site header → user.site → None); MIDDLEWARE 11 entries
+
+C6.13 — i18n runtime (95c4cfe): core/i18n/{init,locale,views,urls}.py; get/set_user_language over Setting key user.<pk>.language; set_language_view POST-only CSRF-protected; /i18n/ mounted
+
+C6.14 — FormDefinition (158f0d5): model (site, code, name, description, schema JSON, version, is_active, soft-delete) + migration 0014 + admin; E2E passed
+
+C6.15 — WorkflowDefinition (dfadc7e): same pattern with definition JSONField; migration 0015 + admin; E2E passed
+
+C6.16 — BackupRecord (425644f): same pattern with payload JSONField; migration 0016 + admin; E2E passed
+
+C6.17 — forms_engine (93c62cf): core/forms_engine/init.py + validator.py (validate_schema, 7 field types: text, textarea, number, date, email, select, checkbox; structural checks) + renderer.py (render_schema, escapes via django.utils.html.escape, returns "" on invalid); E2E: 3 valid + 10 invalid validation cases, 8 render assertions, 3 invalid-schema → ""
+
+C6 is CLOSED. core/ contains: audit, auth, forms_engine, i18n, licensing, migrations, models, module_registry, notifications, rbac, sites, theming, workflow.
+
+5. What Is NOT Done (remaining work)
+C15–C24 — Admin Portal (22 screens) ⏳ IN PROGRESS
+Current position: C15 Admin Portal skeleton, approved scope v2
+
+C15a (next, not yet executed): create 8 stub files in modules/admin_portal/:
+
+modules/init.py (empty)
+
+modules/admin_portal/init.py (empty)
+
+modules/admin_portal/models/init.py (empty)
+
+modules/admin_portal/views/init.py (empty)
+
+modules/admin_portal/permissions.py (docstring + PERMISSIONS = {})
+
+modules/admin_portal/module_config.py (MODULE_NAME = "admin_portal", MODULE_CODE = "mod_admin_portal")
+
+modules/admin_portal/theme.json ({})
+
+modules/admin_portal/forms_engine_hooks.py (docstring + HOOKS = {})
+
+modules/ tree does not exist yet — C15a creates it
+
+Planned sub-steps after C15a:
+
+C15b — views/home.py + views/sites.py + urls.py (app_name="admin_portal")
+
+C15c — templates/admin_portal/base.html + home.html + site_list.html
+
+C15d — config/urls.py mount path("portal/", include(...)) + restart web + live curl checks
+
+C15e — commit c15-admin-portal-skeleton
+
+Strict module rule: each modules/<name>/ contains ONLY models/, views/, templates/, theme.json, permissions.py, module_config.py, urls.py, forms_engine_hooks.py. No cross-module imports (core.* allowed).
+
+C25–C30 — Profile module (9 screens) ⏳ NOT STARTED
+7 profile tables not yet created: employee, employee_contact, employee_bank, employee_document, employee_change_request, employee_custom_field_value, employee_activity
+
+C31–C32 — Polish ⏳ NOT STARTED
+i18n pass, tests, docs, v0.1.0 tag
+
+Other not-started items
+Remote GitHub real repo connection (only continuation dump repo exists)
+
+Super Admin secret console (/sys-console-x9, /sys-init-x9)
+
+ess_license.py CLI
+
+Licensing UI screens
+
+i18n language files (locale/en, locale/ur)
+
+2 forms/workflow tables were actually completed in C6.15/C6.16 (workflow_definition, backup_record) — so 20 of 28 spec tables exist; 7 profile tables remain
+
+6. Data Model Status (25/28 tables)
+Core (18) — ALL DONE: site, department, designation, user, role, user_role, permission, role_permission, user_session, audit_log, license, license_burn_list, license_permanent_pair, setting, module_registry, module_theme, notification_template, notification
+
+Forms/workflow (3) — ALL DONE: form_definition, workflow_definition, backup_record
+
+Profile (7) — NOT STARTED: employee, employee_contact, employee_bank, employee_document, employee_change_request, employee_custom_field_value, employee_activity
+
+Seed data: Sites HO/FAC/WH/LAB · Roles super_admin, admin, hod, sr_manager, manager, supervisor, employee · Permissions module.action (implemented as Permission.code property) · Standard actions documented not enforced: view_self, view_team, view_site, view_all, create, edit_own, edit_team, edit_all, accept, approve, reject, delete, export, import, configure
+
+7. Frozen Spec Reference (critical rules)
+Super Admin: /sys-console-x9 (no menu, no trace — only /var/log/ess-su.enc, AES-256, root SSH only); /sys-init-x9 creates first SU + Admin + Permanent license; CLI equivalent ess_license.py
+
+Licensing: Trial 7d (3 phones burned at activation) / Monthly 30d (2 emails burned) / Permanent 365d (phone+email pair, renewable with SAME pair); states not_activated → active → expired → locked (SU unlock only); offline-first local RSA-signed license.lic verified at startup
+
+Sessions: 15-min timeout, 60 s warning modal · max 2 concurrent · 3-attempt lockout (all implemented in C6.4/C6.5)
+
+Passwords: hybrid AES-256, decryptable only via SU secret URL
+
+Soft delete only — no hard deletes ever
+
+site_id on every business table
+
+File limits: 5 MB max, PDF/JPG/PNG, max 10 docs per employee
+
+Module isolation: strict layout, no cross-module imports
+
+8. Current Running State
+Item	Value
+HEAD	93c62cf (33 commits)
+Working tree	clean
+Migrations	core 0001–0016 all [X]
+No-drift probe	exit 0
+Stack	ess_db (postgres:16-alpine) healthy · ess_web (gunicorn) healthy · ess_nginx Up (host :8000→:80)
+Live routes	/ 200 · /login/ 200 · /admin/ 302 · /health/ 200
+core_formdefinition	0 rows
+core_workflowdefinition	0 rows
+core_backuprecord	0 rows
+AuditLog / UserSession / Notification	0 rows (E2E cleanup ran each step)
+Sites	15 total, 0 active (all soft-deleted)
+Users	11 total, 0 active (all soft-deleted)
+smoke superuser	is_active=False, temp password E2eSmoke!2026#ess (unusable until reactivated; snapshots at /tmp/smoke_snapshot_*.json)
+Site id=3 code=AUDT	exists (pre-existing FK target from E2Es)
+modules/ tree	does not exist yet (C15a creates it)
+docs/*.md	all 3-line stubs
+9. Working Rules (non-negotiable — unchanged across all files)
+One sub-step at a time — user replies after each, no auto-advance
+
+Short outputs only — just the current sub-step, not the whole plan
+
+Heredoc only — NO nano / NO manual edit (locked in C6.5). Use cat > file <<'EOF' for new files and full-file overwrites; cat >> file <<'EOF' for pure appends. Guard for overwrites: git --no-pager diff must be additive-only; revert and re-issue if anything else changed
+
+Plain ASCII only — no em-dash, no smart quotes; check with LC_ALL=C grep -nP '[^\x00-\x7F]' (expect exit 1)
+
+Verify command block after every sub-step — real commands, never # comments
+
+Diagnose before retrying — inspect first, no blind retries
+
+No bundling of conditional branches — split into labeled sub-steps and wait between
+
+makemigrations --check --dry-run exit 0 is the green light before any model commit
+
+Split migrate: makemigrations → inspect file → verify → migrate → verify
+
+Never pipe docker compose build/up through tail/head
+
+Docker healthcheck: check both Dockerfile HEALTHCHECK and compose healthcheck: — compose wins
+
+Gunicorn does NOT hot-reload URLconf/settings/ready()/compiled templates → docker compose restart web + health poll before live E2E
+
+Use ; between independent greps in && chains (grep -c returning 0 exits 1)
+
+Use git --no-pager diff (git diff opens pager and blocks)
+
+set +H for blocks with ! in passwords; single-quote password args in curl
+
+CSRF-protected POST curl tests need cookie jar + csrfmiddlewaretoken + -e Referer
+
+Short summary + full summary on step completion
+
+Do not invent C15+ scope — ask for verbatim C-line or "go with your recommendation"
+
+10. Lessons Carried Forward (all steps)
+Step 2 skeleton dirs are namespace packages — startapp refuses; populate by hand, do not delete frozen artifacts
+
+AUTH_USER_MODEL change → immediately makemigrations or every migrate fails
+
+Full-file heredoc can silently truncate existing files — verify with git --no-pager diff (additive-only guard). Prefer additive ops (sed insert, cat >>) over full-file overwrite whenever possible (a C6.14f heredoc once truncated core/admin.py at line 59)
+
+Container-generated files can be root-owned — chown before git add (migrations) and before collectstatic
+
+.env.example is FROZEN — do not edit
+
+Site/User have no created_at/updated_at — probe _meta.get_fields() before admin list_display/list_filter/raw_id_fields (User has date_joined)
+
+/app is a bind mount — a failed import after editing usually means "edit didn't save" first
+
+Model property cannot go in list_display directly — use @admin.display
+
+Conditional-unique pattern: UniqueConstraint(fields=[...], condition=Q(is_deleted=False), name="uniq_..._active") on every soft-deletable business table
+
+Index/constraint names ≤ 30 chars — Django E034 rejects longer
+
+Admin import blocks: trailing comma matters (missing comma = SyntaxError at next line)
+
+AUTH_USER_MODEL in migrations: to=settings.AUTH_USER_MODEL is correct, not a bug
+
+Parent-before-child migration ordering
+
+\d in psql confirms index names, FK targets, nullability, types
+
+Partial-unique constraints appear in pg_indexes / \d, NOT in pg_constraint contype='u'
+
+Django default= fields have no DB-level column_default on PostgreSQL after AddField
+
+__all__ missing trailing comma → implicit string concatenation
+
+Non-ASCII in heredoc docstrings — the em-dash slipped into core/forms_engine/init.py once; caught by ASCII check
+
+core/admin.py line 2 has a pre-existing em-dash — ASCII check on it returns exit 0; not a defect from us
+
+Continuation8.md is stale (says HEAD 95c4cfe / 30 commits / C6.14 mid-step) — Continuation9.md supersedes it
+
+README roadmap "Core engine C6–C14" is stale numbering — actually landed as C6.1–C6.17; no C7–C14 commits exist
+
+smoke superuser is is_active=False in DB; reactivate temporarily for E2E needing superuser, then revert
+
+11. C6 E2E Proofs Already Done (do not re-run)
+C6.3h: login/logout flow, bad creds 200+error, good creds 302→/, authenticated nav shows username+Logout, soft-deleted user blocked
+
+C6.4f-retry: login 1/2/3 → 302, UserSession 1/2/3 rows, active count capped at 2, timeout simulation → 302 to /login/?next=/, session row deleted
+
+C6.5h: wrong x3 → count 1/2/3, locked_until at attempt 3, correct pw during lockout → 200 "Account locked", simulate expiry → correct pw 302→/, counter reset
+
+C6.6: unknown-user → 0 rows; 2 fails → 2 rows; 3rd fail → +2 (fail + lockout); login success → 1 row; logout → 1 row
+
+C6.7: positive/wrong-action/superuser/anon/deactivated-perm/soft-deleted-role/wrong-site
+
+C6.8: enabled/disabled/core/soft-deleted/missing/None-site; get_enabled_modules returns ['mod_core','mod_on']; @require_module pass/404/302
+
+C6.9: module-scoped/site-fallback/unknown-module/inactive-theme/defaults; live /login/ renders CSS vars
+
+C6.10: license lookup → validity F→T→F→F → state machine not_activated→active→expired→locked → burn list 3 + idempotent → permanent pair + renewal_count 0→1
+
+C6.11: template render, missing/inactive/soft-deleted → (None,None), notify, unread 2→1→0, mark_read
+
+C6.12: session wins, header wins, user-site fallback, anon None, inactive/deleted/invalid session codes fall back
+
+C6.13: in-process defaults/set/round-trip/isolation/invalid; live HTTP bad-lang 400, good ur 302, good en 302, GET 405
+
+C6.14g: FormDefinition — admin login 302→/admin/, list 200, add 200; model create, dup-active blocked, soft-delete, reuse, active count 1
+
+C6.15g: WorkflowDefinition — same pattern, all passed
+
+C6.16g: BackupRecord — same pattern, all passed
+
+C6.17c: forms_engine — 3 valid + 10 invalid validation cases correct; 8 render assertions True; 3 invalid-schema render cases → ""
+
+12. Immediate Next Action
+The user's first message in a new chat will be: "approve c15 skeleton v2"
+
+The next chat should:
+
+Run the baseline diagnostic (read-only): HEAD 93c62cf, 33 commits, clean tree, core 0001–0016 [X], no-drift exit 0, modules/ absent, stack healthy, routes 200/200/302
+
+Issue C15a only — create the 8 stub files in modules/admin_portal/ per the approved scope
+
+Run the C15a verify block (ASCII check, syntax check, django check, no-drift, git status)
+
+STOP — wait for user confirmation before C15b
+
+If baseline does not match, stop and diagnose — do not proceed to C15a.
+
+After C15e commit: next C-line is C16 (second Admin Portal screen from the 22) — ask user for verbatim C16 line or "go with your recommendation".
